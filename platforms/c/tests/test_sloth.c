@@ -23,6 +23,9 @@
 #ifndef SLOTH_WITHOUT_FACILITY_WORD_SET
 #include "facility.h"
 #endif
+#ifndef SLOTH_WITHOUT_FILE_WORD_SET
+#include "file.h"
+#endif
 #include "unity.h"
 
 #ifndef SLOTH_DICTIONARY_SIZE
@@ -1460,6 +1463,92 @@ void test_file_position(void) {
 
 	fclose(f);
 }
+
+#ifndef SLOTH_WITHOUT_FILE_WORD_SET
+void test_file_size(void) {
+	FILE *f = tmpfile();
+	assert(f);
+
+	fwrite("abc", 1, 3, f);
+	fflush(f);
+
+	sloth_push(x, (CELL)f);
+	sloth_file_size_(x);
+	TEST_ASSERT_EQUAL(3, x->sp);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(3, sloth_pop(x));
+
+	fclose(f);
+}
+
+void test_reposition_file(void) {
+	FILE *f = tmpfile();
+	assert(f);
+
+	fwrite("abc", 1, 3, f);
+	fflush(f);
+
+	sloth_push(x, 1);
+	sloth_push(x, 0);
+	sloth_push(x, (CELL)f);
+	sloth_reposition_file_(x);
+	TEST_ASSERT_EQUAL(1, x->sp);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(1, (int)ftell(f));
+
+	fclose(f);
+}
+
+void test_resize_file(void) {
+	FILE *f = tmpfile();
+	assert(f);
+
+	fwrite("abc", 1, 3, f);
+	fflush(f);
+
+	sloth_push(x, 5);
+	sloth_push(x, 0);
+	sloth_push(x, (CELL)f);
+	sloth_resize_file_(x);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+
+	sloth_push(x, (CELL)f);
+	sloth_file_size_(x);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(5, sloth_pop(x));
+
+	sloth_push(x, 1);
+	sloth_push(x, 0);
+	sloth_push(x, (CELL)f);
+	sloth_resize_file_(x);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+
+	sloth_push(x, (CELL)f);
+	sloth_file_size_(x);
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(0, sloth_pop(x));
+	TEST_ASSERT_EQUAL(1, sloth_pop(x));
+
+	fclose(f);
+}
+
+#if CELL_BITS >= 64
+void test_reposition_file_high_cell_rejected(void) {
+	FILE *f = tmpfile();
+	assert(f);
+
+	sloth_push(x, 0);
+	sloth_push(x, 1);
+	sloth_push(x, (CELL)f);
+	sloth_reposition_file_(x);
+	TEST_ASSERT_NOT_EQUAL(0, sloth_pop(x));
+
+	fclose(f);
+}
+#endif
+#endif
 
 void test_read_line(void) {
 	char buf[16];
@@ -3072,6 +3161,14 @@ int main(void) {
 	RUN_TEST(test_user_variable_creation);
 	/* Source code preprocessing, interpreting & auditing commands */
 	RUN_TEST(test_file_position);
+#ifndef SLOTH_WITHOUT_FILE_WORD_SET
+	RUN_TEST(test_file_size);
+	RUN_TEST(test_reposition_file);
+	RUN_TEST(test_resize_file);
+#if CELL_BITS >= 64
+	RUN_TEST(test_reposition_file_high_cell_rejected);
+#endif
+#endif
 	RUN_TEST(test_read_line);
 	RUN_TEST(test_refill);
 	RUN_TEST(test_refill_file);

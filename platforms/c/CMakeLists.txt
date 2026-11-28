@@ -229,6 +229,11 @@ if(DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
 		test_sloth PRIVATE SLOTH_WITHOUT_FACILITY_WORD_SET)
 endif()
 
+if(DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
+	target_compile_definitions(
+		test_sloth PRIVATE SLOTH_WITHOUT_FILE_WORD_SET)
+endif()
+
 if(NOT DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	add_executable(test_sloth_fp tests/test_sloth_fp.c
 															 sloth.c)

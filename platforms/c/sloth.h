@@ -54,12 +54,26 @@
 #else
 #include <termios.h>
 #include <unistd.h>
+#include <sys/types.h> /* off_t */
 #endif
 
 #ifdef WINDOWS
 #include <direct.h>
 #include <libloaderapi.h>
 #include <io.h>
+#endif
+
+/* Host file-offset type and large-file calls used by the file words. */
+#if defined(WINDOWS)
+typedef int64_t sloth_off_t;
+#define SLOTH_FTELL(f) _ftelli64(f)
+#define SLOTH_FSEEK(f, o, w) _fseeki64((f), (o), (w))
+#define SLOTH_FTRUNCATE(f, o) _chsize_s(_fileno(f), (o))
+#else
+typedef off_t sloth_off_t;
+#define SLOTH_FTELL(f) ftello(f)
+#define SLOTH_FSEEK(f, o, w) fseeko((f), (o), (w))
+#define SLOTH_FTRUNCATE(f, o) ftruncate(fileno(f), (o))
 #endif
 
 /* ----------------------------------------------------- */
@@ -494,6 +508,9 @@ void sloth_set_input(X* x, SlothInput fn);
 
 void sloth_source_(X* x);
 void sloth_word_(X* x);
+
+int sloth__ud_to_off(uCELL hi, uCELL lo, sloth_off_t *out);
+void sloth__push_off(X* x, sloth_off_t v, CELL ior);
 
 #ifndef SLOTH_NO_FILES
 void sloth_file_position_(X* x);

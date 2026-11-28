@@ -922,18 +922,47 @@ void sloth_word_(X* x) {
 	sloth_user_set(x, SLOTH_IPOS, ipos);
 }
 
+int sloth__ud_to_off(uCELL hi, uCELL lo, sloth_off_t *out) {
+	uintmax_t v = (uintmax_t)lo;
+	uintmax_t h = (uintmax_t)hi;
+	sloth_off_t o;
+	int i;
+	for (i = 0; i < CELL_BITS; i++) {
+		if (h > ((uintmax_t)-1) / 2) return -1;
+		h *= 2;
+	}
+	v |= h;
+	o = (sloth_off_t)v;
+	if (o < 0 || (uintmax_t)o != v) return -1;
+	*out = o;
+	return 0;
+}
+
+void sloth__push_off(X* x, sloth_off_t v, CELL ior) {
+	uintmax_t u = (uintmax_t)v;
+	uintmax_t hi = u;
+	int i;
+	for (i = 0; i < CELL_BITS; i++) hi /= 2;
+	if ((uintmax_t)(uCELL)hi != hi) {
+		sloth_push(x, 0);
+		sloth_push(x, 0);
+		sloth_push(x, -37);
+		return;
+	}
+	sloth_push(x, (CELL)(uCELL)u);
+	sloth_push(x, (CELL)(uCELL)hi);
+	sloth_push(x, ior);
+}
+
 #ifndef SLOTH_NO_FILES
 void sloth_file_position_(X* x) {
 	FILE* fptr = (FILE*)sloth_pop(x);
-	CELL pos = 0, ior = -37;
-	/* TODO To detect incorrect fptr I must store a list of */
-	/* currently opened file pointers. */
-	pos = ftell(fptr);
-	if (!ferror(fptr)) ior = 0;
-	sloth_push(x, pos);
-	/* FIXME This will simulate a double number for now */
-	sloth_push(x, 0);
-	sloth_push(x, ior);
+	sloth_off_t pos = SLOTH_FTELL(fptr);
+	if (pos < 0 || ferror(fptr)) {
+		sloth__push_off(x, 0, -37);
+	} else {
+		sloth__push_off(x, pos, 0);
+	}
 }
 
 void sloth_read_line_(X* x) {
