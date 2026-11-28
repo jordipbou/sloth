@@ -369,28 +369,32 @@ FCELL sloth_f_op(X* x) {
 
 #endif
 
+static int sloth__is_code(X* x, CELL a) {
+	return (uCELL)a - (uCELL)x->d < (uCELL)x->dz;
+}
+
 void sloth__do_prim(X* x, CELL p) { (x->p->p[-1 - p])(x); }
 
 void sloth__call(X* x, CELL q) { 
-	if (x->ip >= 0 || x->rp > 0) sloth_rpush(x, x->ip); 
+	if (sloth__is_code(x, x->ip) || x->rp > 0) sloth_rpush(x, x->ip); 
 	x->ip = q; 
 }
 
 void sloth__execute(X* x, CELL q) { 
-	if (q < 0) sloth__do_prim(x, q); 
-	else sloth__call(x, q); 
+	if (sloth__is_code(x, q)) sloth__call(x, q); 
+	else sloth__do_prim(x, q); 
 }
 
 void sloth__inner(X* x) { 
 	CELL t = x->rp;
-	while (t <= x->rp && x->ip >= 0) {
+	while (t <= x->rp && sloth__is_code(x, x->ip)) {
 		sloth__execute(x, sloth_op(x));
 	}
 }
 
 void sloth_eval(X* x, CELL q) { 
 	sloth__execute(x, q); 
-	if (q > 0) sloth__inner(x); 
+	if (sloth__is_code(x, q)) sloth__inner(x); 
 }
 
 /* -- Tracing inner interpreter ------------------------ */
@@ -402,7 +406,7 @@ void sloth__debug(X* x, CELL debug_xt) {
 
 void sloth__debug_inner(X* x, CELL debug_xt) {
 	CELL t = x->rp;
-	while (t <= x->rp && x->ip >= 0) {
+	while (t <= x->rp && sloth__is_code(x, x->ip)) {
 		sloth__debug(x, debug_xt);
 		sloth__execute(x, sloth_op(x));
 	}
@@ -417,7 +421,7 @@ void sloth_debug_(X* x) {
 	q = sloth_pop(x);
 	sloth__debug(x, pre_xt);
 	sloth__execute(x, q);
-	if (q > 0) sloth__debug_inner(x, inner_xt);
+	if (sloth__is_code(x, q)) sloth__debug_inner(x, inner_xt);
 	sloth__debug(x, post_xt);
 }
 
@@ -694,7 +698,7 @@ CELL sloth__search_word(X* x, CELL n, int l) {
 		wl = sloth_user_get(x, SLOTH_CONTEXT + i*sCELL);
 		if (wl != 0) {
 			w = sloth_fetch(x, wl);
-			while (w > 0) {
+			while (sloth__is_code(x, w)) {
 				if (!sloth_has_flag(x, w, SLOTH_HIDDEN) 
 				 && sloth__compare(
 							x, 
@@ -1805,12 +1809,12 @@ void sloth_d_to_f_(X* x) {
 	hi = sloth_pop(x);
 	lo = sloth_pop(x);
 	if (hi >= 0) {
-		r = ldexp((double)hi, sFCELL_BITS) + (double)lo;
+		r = ldexp((double)hi, CELL_BITS) + (double)lo;
 	} else {
-		/* negative number: -(2^128 - unsigned_value) */
-		/* compute unsigned_value = ( (uint64_t)hi << 64 ) | lo */
+		/* negative number: -(2^(2*CELL_BITS) - unsigned_value) */
+		/* compute unsigned_value = ( (uintmax_t)hi << CELL_BITS ) | lo */
 		/* but better to subtract from 0.0 */
-		r = - ( ldexp((double)(~(uCELL)hi), sFCELL_BITS) + (double)(~lo) + 1.0 );
+		r = - ( ldexp((double)(~(uCELL)hi), CELL_BITS) + (double)(~lo) + 1.0 );
 	}
 	sloth_f_push(x, r);
 }

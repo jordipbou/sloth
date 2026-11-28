@@ -355,11 +355,11 @@ void test_call(void) {
 	sloth_rpop(x);
 	sloth_rpop(x);
 
-	x->ip = 11;
+	x->ip = sloth_to_abs(x, 3*sCELL);
 	sloth__call(x, 19);
 	TEST_ASSERT_EQUAL(19, x->ip);
 	TEST_ASSERT_EQUAL(1, x->rp);
-	TEST_ASSERT_EQUAL(11, x->r[0]);
+	TEST_ASSERT_EQUAL(sloth_to_abs(x, 3*sCELL), x->r[0]);
 	sloth_rpop(x);
 	
 	sloth__call(x, -1);
