@@ -4,6 +4,14 @@ Portable C89 + C++ source-compatible implementation for MCUs, desktop, server an
 
 The portable core is ISO C89 and must compile as C++ (C++11+). Features that cannot be expressed in both are optional or isolated in the platform layer; a better implementation may be added when it makes sense, but it must be optional or conditional on the compiler/target.
 
+## Compatibility and layers
+
+The portable core uses only C89 headers and integer types: `i8`/`u8`/`i16`/`u16`/`i32`/`u32` from `sloth_types.h`, `CELL` as `ptrdiff_t` and `uCELL` as `size_t`. `<stdint.h>` is not included.
+
+The Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets are C89. File and Facility are platform layers: File requires the desktop host; Facility's keyboard/time words use the host input/output hooks and the platform sleep. `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`, so they appear on 64-bit cells and are absent on 32/16-bit cells.
+
+The desktop build defines `SLOTH_DESKTOP` and supplies the POSIX/Windows host layer. A bare-metal build omits it, includes only C89 headers, and must install `sloth_set_input`/`sloth_set_output` and pass an explicit root path to `sloth_set_root_path`.
+
 The C implementation uses [CMake] to provide a cross-platform build system.
 
 ## Prerequisites
@@ -168,6 +176,7 @@ Options are passed as `-D<flag>=ON` during configuration:
 | `SLOTH_WITHOUT_FLOATING_POINT`  | Disable floating point support |
 | `SLOTH_WITHOUT_FILE_WORD_SET`   | Disable the FILE word set      |
 | `SLOTH_WITHOUT_MEMORY_WORD_SET` | Disable the MEMORY word set    |
+| `SLOTH_BUILD_CPP`               | Build the C++ targets          |
 
 Example:
 
@@ -175,6 +184,10 @@ Example:
 cmake -S platforms/c -B build -G "Ninja Multi-Config" \
     -DSLOTH_WITHOUT_FLOATING_POINT=ON
 ```
+
+### C++ build
+
+`-DSLOTH_BUILD_CPP=ON` compiles `sloth.c`, `repl.c` and the enabled word sets as C++11 and registers `cpp_link` and `sloth_cpp_forth` with CTest. The C90 targets are still built; the option is off by default so a C-only build does not require a C++ compiler.
 
 ### Dictionary size
 
@@ -206,9 +219,11 @@ cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-`ctest` registers `sloth_unit`, `sloth_unit_fp` and `sloth_forth`. The last one runs `sloth --test` (the Forth 2012 suite and the floating point suite) and checks the reported failures against a baseline: `1` for the default build (the `-0.4999E FROUND` difference) and `0` without the floating point word set. The interactive Core ACCEPT test is run with a non-TTY stdin by `platforms/c/check_forth_tests.cmake`, so its `KEY` returns the return key and the test passes without touching the console. The baseline checker is `platforms/c/check_forth_tests.cmake`.
+`ctest` registers `sloth_unit`, `sloth_unit_fp`, `sloth_forth` and `c89_core`. `sloth_forth` runs `sloth --test` (the Forth 2012 suite and the floating point suite) and checks the reported failures against a baseline: `1` for the default build (the `-0.4999E FROUND` difference) and `0` without the floating point word set. The interactive Core ACCEPT test is run with a non-TTY stdin by `platforms/c/check_forth_tests.cmake`, so its `KEY` returns the return key and the test passes without touching the console. The baseline checker is `platforms/c/check_forth_tests.cmake`. `c89_core` fails if a C99 header or fixed-width type appears in `platforms/c`.
 
-The repository-wide test scripts are described in the [main README](../../README.md#testing).
+With `-DSLOTH_BUILD_CPP=ON`, CTest also registers `cpp_link` (a C++ translation unit that includes the public headers and links the C library) and `sloth_cpp_forth` (the Forth suite on the C++ build of the sources).
+
+The repository-wide test scripts are described in the [main README](../../README.md#testing); they build and run the C++ mode as well.
 
 ### Known failures
 

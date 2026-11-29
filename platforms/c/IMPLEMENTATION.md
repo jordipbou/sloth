@@ -4,7 +4,7 @@ Sources: `platforms/c/sloth.h` (state/API), `platforms/c/sloth.c` (VM), `4th/ans
 
 ## 1. VM state
 
-The whole VM is one `X` struct (`sloth.h:141-162`):
+The whole VM is one `X` struct (`sloth.h`):
 
 ```c
 CELL d, dz;          /* dictionary base + size            */
@@ -15,11 +15,12 @@ CELL r[64], rp;      /* return stack                      */
 FCELL f[64], fp;     /* float stack (optional)            */
 jmp_buf jmpbuf[8];   /* CATCH nesting                     */
 int jmpbuf_idx;
-F key, emit;         /* host-overridable I/O primitives   */
+SlothInput input;    /* host input hook                  */
+SlothOutput output;  /* host output hook                 */
 sloth_P *p;          /* { capacity, used, fn-pointer[] }  */
 ```
 
-`CELL` is `intptr_t`, so tokens/addresses are 64/32/16-bit depending on target (`sloth.h:82-113`). Defaults are 64 cells per stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, 1024)`: 512 primitive slots, a dictionary whose default is 512 KiB, 1 KiB user area (`sloth.c:2546`). `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 524288) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
+`CELL` is `ptrdiff_t` (`uCELL` is `size_t`), so tokens/addresses are 64/32/16-bit depending on target (`sloth.h`). Defaults are 64 cells per stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, 1024)`: 512 primitive slots, a dictionary whose default is 512 KiB, 1 KiB user area (`sloth.c:2546`). `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 524288) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
 
 There is no global state: every primitive takes `X*`, so several VMs can coexist in one process. `ip = -1` is the "not executing" sentinel (`sloth.c:2488-2492`).
 
@@ -209,3 +210,13 @@ The design reason is in `proj.sloth.org`: keeping indices on the return stack wo
 - **Single memory block.** `proj.sloth.org` lists multiple memory blocks as a TODO; today the model is one contiguous block.
 - **Stale comments.** The header layout comment and the `CREATE` cell-count comment no longer match the code; the code and `>BODY` agree with each other.
 - **Two sequence points of subtlety** in branch dispatch as noted above, and `sloth_eval`'s "run until this frame returns" contract, which is what makes nested `EXECUTE`/`EVALUATE` work without C recursion.
+
+## 13. C89 core, platform layers and C++
+
+`platforms/c` uses only C89 language and headers. The fixed-width types are `i8`, `u8`, `i16`, `u16`, `i32` and `u32` from `sloth_types.h` (width-checked with `<limits.h>`); `CELL` is `ptrdiff_t` and `uCELL` is `size_t`. `<stdint.h>` is not included. Converting a pointer to `CELL` is implementation-defined in C89, but it is the dictionary address model.
+
+The C89 part is the VM and bootstrap plus the Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets. Floating uses C89 `double` and math; the C99-only functions are hand-written. File and Facility are platform layers: File (`file.c`) requires `SLOTH_DESKTOP` and uses the host file offsets and calls; Facility's keyboard/time words use the host input/output hooks and its `MS` uses the platform sleep (or is a no-op without `SLOTH_DESKTOP`). `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`; they use `uCELL`/`memcpy`, so 64-bit cells get them and 32/16-bit cells do not.
+
+`SLOTH_DESKTOP` selects the POSIX/Windows host layer (terminal, executable directory, current directory, sleep, large-file offsets). Without it the core includes only C89 headers, `KEY` returns RETURN-KEY until the host installs `sloth_set_input`, and the host must pass an explicit root path. The file-offset fallback is `long` with `ftell`/`fseek`; the File word set is only built on the desktop.
+
+C++ compatibility: the public headers use `extern "C"` and `const char*` APIs; `SLOTH_BUILD_CPP=ON` compiles the sources as C++11 and runs `sloth_cpp_forth`; `cpp_link` includes all public headers from a C++ TU and links the C library; `c89_core` rejects `<stdint.h>` and the C99 fixed-width types. The C++ build is verified with C++11 and C++17.
