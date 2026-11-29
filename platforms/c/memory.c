@@ -58,30 +58,30 @@ void sloth_w_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((int16_t*)a));
+	sloth_push(x, (CELL)*((i16*)a));
 }
 void sloth_w_store_(X* x) {
 	CELL a;
-	int16_t v;
+	i16 v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
-	v = (int16_t)sloth_pop(x);
-	*((int16_t*)a) = v;
+	v = (i16)sloth_pop(x);
+	*((i16*)a) = v;
 }
 
 void sloth_l_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((int32_t*)a));
+	sloth_push(x, (CELL)*((i32*)a));
 }
 void sloth_l_store_(X* x) {
 	CELL a;
-	int32_t v;
+	i32 v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
-	v = (int32_t)sloth_pop(x);
-	*((int32_t*)a) = v;
+	v = (i32)sloth_pop(x);
+	*((i32*)a) = v;
 }
 
 void sloth_x_fetch_(X* x) {

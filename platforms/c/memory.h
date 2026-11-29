@@ -1,5 +1,4 @@
 #include "sloth.h"
-#include <stdint.h>
 
 /* -- Locals words ------------------------------------- */
 

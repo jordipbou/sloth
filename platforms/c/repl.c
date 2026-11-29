@@ -15,18 +15,18 @@
 #endif
 
 #ifndef SLOTH_WITHOUT_FACILITY_WORD_SET
-static int32_t
+static i32
 cpnbi_input_(X* x, int op) {
 	(void)x;
 	switch (op) {
 	case SLOTH_IO_KEY_READ: {
-		int32_t c = cpnbi_get_byte();
+		i32 c = cpnbi_get_byte();
 		return c == CPNBI_EOF ? SLOTH_RETURN_KEY : c;
 	}
 	case SLOTH_IO_KEY_AVAILABLE:
 		return cpnbi_is_byte_available();
 	case SLOTH_IO_EKEY_READ: {
-		int32_t e = cpnbi_get_event();
+		i32 e = cpnbi_get_event();
 		return e == CPNBI_EOF ? SLOTH_RETURN_KEY : e;
 	}
 	case SLOTH_IO_EKEY_AVAILABLE:

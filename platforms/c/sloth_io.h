@@ -1,14 +1,14 @@
 #ifndef SLOTH_IO_H
 #define SLOTH_IO_H
 
-#include <stdint.h>
+#include "sloth_types.h"
 
 struct sloth_VM;
 
 /* Host input/output contract.  The hooks are host callbacks; the Forth
    words stay ordinary F primitives and call these functions. */
-typedef int32_t (*SlothInput)(struct sloth_VM* x, int op);
-typedef int32_t (*SlothOutput)(struct sloth_VM* x, int op, uint8_t c);
+typedef i32 (*SlothInput)(struct sloth_VM* x, int op);
+typedef i32 (*SlothOutput)(struct sloth_VM* x, int op, u8 c);
 
 /* Input operations.  KEY_READ returns a byte, KEY_AVAILABLE a flag,
    EKEY_READ an event and EKEY_AVAILABLE a flag. */

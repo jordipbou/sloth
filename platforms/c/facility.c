@@ -51,8 +51,8 @@ void sloth_e_key_(X* x) {
 }
 
 void sloth_e_key_to_char_(X* x) {
-	int32_t e = (int32_t)sloth_pop(x);
-	int32_t key = SLOTH_EVENT_KEY(e);
+	i32 e = (i32)sloth_pop(x);
+	i32 key = SLOTH_EVENT_KEY(e);
 	if (!SLOTH_EVENT_IS_SPECIAL(e) && key >= 32 && key <= 126) {
 		sloth_push(x, key);
 		sloth_push(x, -1);
@@ -62,7 +62,7 @@ void sloth_e_key_to_char_(X* x) {
 	}
 }
 
-static int sloth__is_special_key(int32_t key) {
+static int sloth__is_special_key(i32 key) {
 	if (key >= SLOTH_KEY_UP && key <= SLOTH_KEY_RIGHT) return 1;
 	if (key >= SLOTH_KEY_HOME && key <= SLOTH_KEY_PAGE_DOWN) return 1;
 	if (key >= SLOTH_KEY_F1 && key <= SLOTH_KEY_F12) return 1;
@@ -70,9 +70,9 @@ static int sloth__is_special_key(int32_t key) {
 }
 
 void sloth_e_key_to_f_key_(X* x) {
-	int32_t e = (int32_t)sloth_pop(x);
-	int32_t key = SLOTH_EVENT_KEY(e);
-	int32_t mods = SLOTH_EVENT_MOD(e);
+	i32 e = (i32)sloth_pop(x);
+	i32 key = SLOTH_EVENT_KEY(e);
+	i32 mods = SLOTH_EVENT_MOD(e);
 	if (sloth__is_special_key(key)) {
 		sloth_push(x, key | (mods << SLOTH_EVENT_MOD_OFFSET));
 		sloth_push(x, -1);

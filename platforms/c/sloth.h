@@ -19,6 +19,7 @@
 #include<assert.h>
 #include<limits.h> /* for CHAR_BIT */
 
+#include "sloth_types.h"
 #include "sloth_io.h"
 
 /* TODO This needs more platforms and ensure works ok */
@@ -93,8 +94,8 @@ typedef off_t sloth_off_t;
 
 /* -- Virtual Machine constants ------------------------ */
 
-typedef int8_t BYTE_; /* BYTEs are needed for MOVE */
-typedef uint8_t uCHAR; /* CHARs are always unsigned */
+typedef i8 BYTE_; /* BYTEs are needed for MOVE */
+typedef u8 uCHAR; /* CHARs are always unsigned */
 typedef intptr_t CELL;
 typedef uintptr_t uCELL;
 #define suCHAR sizeof(uCHAR)

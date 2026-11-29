@@ -817,7 +817,7 @@ sloth__default_key_value(X* x) {
 	return getch();
 }
 
-static int32_t
+static i32
 sloth__default_input_(X* x, int op) {
 	switch (op) {
 	case SLOTH_IO_KEY_READ:
@@ -833,8 +833,8 @@ sloth__default_input_(X* x, int op) {
 	}
 }
 
-static int32_t
-sloth__default_output_(X* x, int op, uint8_t c) {
+static i32
+sloth__default_output_(X* x, int op, u8 c) {
 	(void)x;
 	if (op == SLOTH_IO_EMIT_WRITE) {
 		printf("%c", (uCHAR)c);
@@ -846,7 +846,7 @@ sloth__default_output_(X* x, int op, uint8_t c) {
 
 void 
 sloth_emit_(X* x) {
-	x->output(x, SLOTH_IO_EMIT_WRITE, (uint8_t)sloth_pop(x));
+	x->output(x, SLOTH_IO_EMIT_WRITE, (u8)sloth_pop(x));
 }
 void
 sloth_key_(X* x) {

@@ -39,11 +39,11 @@
 /* Mock input/output hooks for testing */
 char emitted_char = 0;
 int emitted_op = -1;
-int32_t output_available = 1;
+i32 output_available = 1;
 int mock_key_char = 0;
 int mock_input_op = -1;
 
-static int32_t mock_output_(X* x, int op, uint8_t c) {
+static i32 mock_output_(X* x, int op, u8 c) {
 	(void)x;
 	emitted_op = op;
 	if (op == SLOTH_IO_EMIT_WRITE) {
@@ -54,7 +54,7 @@ static int32_t mock_output_(X* x, int op, uint8_t c) {
 	return 0;
 }
 
-static int32_t mock_input_(X* x, int op) {
+static i32 mock_input_(X* x, int op) {
 	(void)x;
 	mock_input_op = op;
 	return mock_key_char;
