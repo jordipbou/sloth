@@ -1534,7 +1534,6 @@ void test_resize_file(void) {
 	fclose(f);
 }
 
-#if CELL_BITS >= 64
 void test_reposition_file_high_cell_rejected(void) {
 	FILE *f = tmpfile();
 	assert(f);
@@ -1547,7 +1546,6 @@ void test_reposition_file_high_cell_rejected(void) {
 
 	fclose(f);
 }
-#endif
 #endif
 
 void test_read_line(void) {
@@ -2670,17 +2668,17 @@ void test_interpret_number_literals_interpret_mode(void) {
 	TEST_ASSERT_EQUAL(15, sloth_pop(x));
 	TEST_ASSERT_EQUAL(15, sloth_pop(x));
 
-#if CELL_BITS >= 32
-	ibuf = "$ffffffff $80000000 $bff00000";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
-	sloth_user_set(x, SLOTH_IPOS, 0);
-	sloth_user_set(x, SLOTH_ILEN, 29);
-	sloth_interpret_(x);
-	TEST_ASSERT_EQUAL(3, x->sp);
-	TEST_ASSERT_EQUAL((CELL)(uCELL)0xbff00000, sloth_pop(x));
-	TEST_ASSERT_EQUAL((CELL)(uCELL)0x80000000, sloth_pop(x));
-	TEST_ASSERT_EQUAL((CELL)(uCELL)0xffffffff, sloth_pop(x));
-#endif
+	if (CELL_BITS >= 32) {
+		ibuf = "$ffffffff $80000000 $bff00000";
+		sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+		sloth_user_set(x, SLOTH_IPOS, 0);
+		sloth_user_set(x, SLOTH_ILEN, 29);
+		sloth_interpret_(x);
+		TEST_ASSERT_EQUAL(3, x->sp);
+		TEST_ASSERT_EQUAL((CELL)(uCELL)0xbff00000, sloth_pop(x));
+		TEST_ASSERT_EQUAL((CELL)(uCELL)0x80000000, sloth_pop(x));
+		TEST_ASSERT_EQUAL((CELL)(uCELL)0xffffffff, sloth_pop(x));
+	}
 }
 
 void test_interpret_number_literals_compile_mode(void) {
@@ -3165,9 +3163,9 @@ int main(void) {
 	RUN_TEST(test_file_size);
 	RUN_TEST(test_reposition_file);
 	RUN_TEST(test_resize_file);
-#if CELL_BITS >= 64
-	RUN_TEST(test_reposition_file_high_cell_rejected);
-#endif
+	if (CELL_BITS >= 64) {
+		RUN_TEST(test_reposition_file_high_cell_rejected);
+	}
 #endif
 	RUN_TEST(test_read_line);
 	RUN_TEST(test_refill);

@@ -18,6 +18,7 @@
 #include<string.h>
 #include<assert.h>
 #include<limits.h> /* for CHAR_BIT */
+#include<stddef.h> /* for ptrdiff_t, size_t */
 
 #include "sloth_types.h"
 #include "sloth_io.h"
@@ -96,8 +97,10 @@ typedef off_t sloth_off_t;
 
 typedef i8 BYTE_; /* BYTEs are needed for MOVE */
 typedef u8 uCHAR; /* CHARs are always unsigned */
-typedef intptr_t CELL;
-typedef uintptr_t uCELL;
+/* CELL/uCELL are pointer-sized. Converting a pointer to CELL is */
+/* implementation-defined in C89 but is the address model. */
+typedef ptrdiff_t CELL;
+typedef size_t uCELL;
 #define suCHAR sizeof(uCHAR)
 
 #ifndef SLOTH_WITHOUT_FLOATING_POINT
@@ -116,24 +119,10 @@ typedef uintptr_t uCELL;
 
 #define ALIGNED(a, t) (((a) + ((t) - 1)) & ~((t) - 1))
 
-#if UINTPTR_MAX == UINT64_MAX
-	#define sCELL 8 
-	#define CELL_BITS 64
-	#define hCELL_MASK 0xFFFFFFFF
-	#define hCELL_BITS 32
-#endif
-#if UINTPTR_MAX == UINT32_MAX
-	#define sCELL 4
-	#define CELL_BITS 32
-	#define hCELL_MASK 0xFFFF
-	#define hCELL_BITS 16 
-#endif
-#if UINTPTR_MAX == UINT16_MAX
-	#define sCELL 2
-	#define CELL_BITS 16
-	#define hCELL_MASK 0xFF
-	#define hCELL_BITS 8
-#endif
+#define sCELL ((CELL)sizeof(CELL))
+#define CELL_BITS ((int)(sizeof(CELL) * CHAR_BIT))
+#define hCELL_BITS (CELL_BITS / 2)
+#define hCELL_MASK ((((uCELL)1) << hCELL_BITS) - 1)
 
 #ifndef SLOTH_STACK_SIZE
 #define SLOTH_STACK_SIZE 64
