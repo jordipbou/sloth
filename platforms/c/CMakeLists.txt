@@ -79,7 +79,7 @@ if(NOT DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
 	FetchContent_Declare(
 		cpnbi
 		GIT_REPOSITORY https://github.com/jordipbou/cpnbi.git
-		GIT_TAG a24d2b4af30fca6e3b58f83758d50f20c0b8b23d
+		GIT_TAG c9331c5901a5ff40dd6c9f4a5007b44db377c15d
 	)
 
 	FetchContent_MakeAvailable(cpnbi)
