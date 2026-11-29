@@ -22,7 +22,7 @@ int main(void) { return CELL_BITS == 32 ? 0 : 1; }
 EOF
 i686-unknown-linux-gnu-gcc -I platforms/c build32/cellbits.c -o build32/cellbits || fail=1
 ./build32/cellbits || fail=1
-cmake -S platforms/c -B build32 -G "Ninja Multi-Config" -DCMAKE_C_COMPILER=i686-unknown-linux-gnu-gcc -DCMAKE_C_FLAGS="-msse2 -mfpmath=sse" || fail=1
+	cmake -S platforms/c -B build32 -G "Ninja Multi-Config" -DCMAKE_C_COMPILER=i686-unknown-linux-gnu-gcc -DCMAKE_CXX_COMPILER=i686-unknown-linux-gnu-g++ -DCMAKE_C_FLAGS="-msse2 -mfpmath=sse" -DCMAKE_CXX_FLAGS="-msse2 -mfpmath=sse" -DSLOTH_BUILD_CPP=ON || fail=1
 cmake --build build32 --config Debug || fail=1
 cmake --build build32 --config Release || fail=1
 ctest --test-dir build32 -C Debug --output-on-failure || fail=1

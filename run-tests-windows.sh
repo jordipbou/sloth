@@ -30,6 +30,13 @@ powershell.exe -NoProfile -Command "cmake --build $build --config Release" || fa
 powershell.exe -NoProfile -Command "ctest --test-dir $build -C Debug --output-on-failure" || fail=1
 powershell.exe -NoProfile -Command "ctest --test-dir $build -C Release --output-on-failure" || fail=1
 
+echo "== C++ =="
+powershell.exe -NoProfile -Command "cmake -S '$src/platforms/c' -B C:/build/sloth-cpp -G 'Ninja Multi-Config' -DSLOTH_BUILD_CPP=ON" || fail=1
+powershell.exe -NoProfile -Command "cmake --build C:/build/sloth-cpp --config Debug" || fail=1
+powershell.exe -NoProfile -Command "cmake --build C:/build/sloth-cpp --config Release" || fail=1
+powershell.exe -NoProfile -Command "ctest --test-dir C:/build/sloth-cpp -C Debug --output-on-failure" || fail=1
+powershell.exe -NoProfile -Command "ctest --test-dir C:/build/sloth-cpp -C Release --output-on-failure" || fail=1
+
 echo "== Java =="
 if powershell.exe -NoProfile -Command "java -version" >/dev/null 2>&1; then
 	powershell.exe -NoProfile -Command "robocopy '$src\platforms\java' '$jbuild\platforms\java' /E /XD build .gradle /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\4th' '$jbuild\4th' /E /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\forth2012-test-suite' '$jbuild\forth2012-test-suite' /E /NFL /NDL /NJH /NJS /NP | Out-Null; Set-Location '$jbuild\platforms\java'; .\gradlew.bat test; \$t = \$LASTEXITCODE; .\gradlew.bat run --args=--test; \$r = \$LASTEXITCODE; if (\$t) { exit \$t } else { exit \$r }" || fail=1

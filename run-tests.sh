@@ -20,6 +20,13 @@ cmake --build build --config Release || fail=1
 ctest --test-dir build -C Debug --output-on-failure || fail=1
 ctest --test-dir build -C Release --output-on-failure || fail=1
 
+echo "== C++ =="
+cmake -S platforms/c -B build-cpp -G "Ninja Multi-Config" -DSLOTH_BUILD_CPP=ON || fail=1
+cmake --build build-cpp --config Debug || fail=1
+cmake --build build-cpp --config Release || fail=1
+ctest --test-dir build-cpp -C Debug --output-on-failure || fail=1
+ctest --test-dir build-cpp -C Release --output-on-failure || fail=1
+
 echo "== Java =="
 if ! command -v java >/dev/null 2>&1 && [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
 	PATH="$JAVA_HOME/bin:$PATH"

@@ -3,6 +3,12 @@ project(sloth-repl LANGUAGES C)
 
 enable_testing()
 
+option(SLOTH_BUILD_CPP
+			 "Build the C++ compatibility targets" OFF)
+if(SLOTH_BUILD_CPP)
+	enable_language(CXX)
+endif()
+
 # Apply strict C90 only to sloth's own targets:
 function(sloth_strict_c target)
 	set_target_properties(
@@ -312,3 +318,28 @@ add_test(
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
 		-DBASELINE=${SLOTH_FORTH_BASELINE} -P
 		${CMAKE_CURRENT_SOURCE_DIR}/check_forth_tests.cmake)
+
+add_test(
+	NAME c89_core
+	COMMAND ${CMAKE_COMMAND} -P
+					${CMAKE_CURRENT_SOURCE_DIR}/check_c89_core.cmake)
+
+if(SLOTH_BUILD_CPP)
+	add_executable(test_cpp_link tests/test_cpp_link.cpp)
+	target_include_directories(
+		test_cpp_link PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_cpp_link
+														 PRIVATE SLOTH_DESKTOP)
+	target_link_libraries(test_cpp_link sloth_lib)
+	set_target_properties(
+		test_cpp_link
+		PROPERTIES CXX_STANDARD 11
+							 CXX_STANDARD_REQUIRED ON
+							 CXX_EXTENSIONS OFF)
+	if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+		target_compile_options(
+			test_cpp_link PRIVATE -pedantic-errors -Wall -Wextra)
+	endif()
+	add_test(NAME cpp_link COMMAND test_cpp_link)
+	add_subdirectory(cpp)
+endif()

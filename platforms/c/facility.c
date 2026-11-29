@@ -17,7 +17,13 @@
 /* Instead of including windows.h we just pre-define here */
 /* the Sleep function on the windows.h API. Including the */
 /* windows.h header introduces conflicts with RayLib. */
+#ifdef __cplusplus
+extern "C" {
+#endif
 void __stdcall Sleep(unsigned long ms);
+#ifdef __cplusplus
+}
+#endif
 #elif _POSIX_C_SOURCE >= 199309L
 #include <time.h>   /* for nanosleep */
 #else
