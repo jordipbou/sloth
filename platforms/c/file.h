@@ -1,3 +1,6 @@
+#ifndef SLOTH_FILE_H
+#define SLOTH_FILE_H
+
 #include "sloth.h"
 
 #include<errno.h>
@@ -8,6 +11,10 @@
 #define access _access
 #else
 #include<unistd.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
 #endif
 
 /* -- File access methods ------------------------------ */
@@ -47,3 +54,9 @@ void sloth_require_(X* x);
 /* == Bootstrapping ==================================== */
 
 void sloth_bootstrap_file_word_set(X* x);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

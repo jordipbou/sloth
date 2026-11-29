@@ -1,4 +1,11 @@
+#ifndef SLOTH_MEMORY_H
+#define SLOTH_MEMORY_H
+
 #include "sloth.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* -- Locals words ------------------------------------- */
 
@@ -20,3 +27,9 @@ void sloth_x_store_(X* x);
 /* == Bootstrapping ==================================== */
 
 void sloth_bootstrap_memory_word_set(X* x);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

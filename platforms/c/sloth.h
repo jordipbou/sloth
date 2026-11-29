@@ -262,6 +262,10 @@ typedef struct sloth_VM {
 #define SLOTH_HIDDEN					1
 #define SLOTH_IMMEDIATE				2
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* -- Data and return stack ---------------------------- */
 
 int sloth__check_data_stack(X* x, CELL n, CELL r);
@@ -717,5 +721,9 @@ void sloth_evaluate(X* x, const char* s);
 
 void sloth_repl(X* x);
 void sloth_run(X* x);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

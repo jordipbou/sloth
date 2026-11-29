@@ -1,4 +1,11 @@
+#ifndef SLOTH_FACILITY_H
+#define SLOTH_FACILITY_H
+
 #include "sloth.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* == Facility words =================================== */
 
@@ -48,3 +55,9 @@ void sloth_ms_(X* x);
 /* == Bootstrapping ==================================== */
 
 void sloth_bootstrap_facility_word_set(X* x);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

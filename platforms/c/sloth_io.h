@@ -3,6 +3,10 @@
 
 #include "sloth_types.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct sloth_VM;
 
 /* Host input/output contract.  The hooks are host callbacks; the Forth
@@ -81,5 +85,9 @@ typedef i32 (*SlothOutput)(struct sloth_VM* x, int op, u8 c);
 #define SLOTH_EVENT_KEY(e)         ((e) & SLOTH_EVENT_VALUE_MASK)
 #define SLOTH_EVENT_MOD(e)         (((e) >> SLOTH_EVENT_MOD_OFFSET) & SLOTH_EVENT_MOD_MASK)
 #define SLOTH_EVENT_IS_SPECIAL(e)  (SLOTH_EVENT_KEY(e) > 0x10FFFF)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
