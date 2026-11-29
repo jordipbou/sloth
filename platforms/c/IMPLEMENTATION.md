@@ -200,7 +200,7 @@ The design reason is in `proj.sloth.org`: keeping indices on the return stack wo
 
 ## 12. Properties and rough edges worth knowing
 
-- **Portable but pointer-bound.** The VM is C89, context-parameterised, and small (one interpreter loop, a table of primitives), but compiled code is machine-address threaded and therefore not relocatable or persistable.
+- **Portable but pointer-bound.** The VM is C89 and compiles as C++ (C++11+), context-parameterised, and small (one interpreter loop, a table of primitives), but compiled code is machine-address threaded and therefore not relocatable or persistable.
 - **8 bytes per instruction on 64-bit.** One `CELL` per token is simple but memory-hungry compared with bytecode.
 - **Dispatch is not optimal.** Each token goes through `sloth_op` → sign test → `sloth__do_prim` → function pointer. There is no threaded-code "next" macro or caching.
 - **Unchecked call-frame overflow.** `>R` checks the return stack, but `sloth__call` pushes the return address without any bound check (`sloth.c:370-373`); deep Forth recursion past `SLOTH_RETURN_STACK_SIZE` writes past `x->r`.

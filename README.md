@@ -6,7 +6,7 @@ It’s built on the idea that **Forth itself** — simple, extensible, and close
 
 ## Key features
 
-- **Cross-language / cross-platform:** portable C89, Java, JavaScript and bash implementations.
+- **Cross-language / cross-platform:** portable C89 + C++ (C++11+), Java, JavaScript and bash implementations.
 - **Simple VM:** Dual-stack, linear memory, sign-tagged token threading virtual machine that can be understood by one programmer.
 - **Minimal native implementation:** Only the VM and bootstrap are native; everything above them is Forth, shared by every platform.  
 - **Embeddable:** Can be used as a scripting language and is designed to allow easy interoperation between host and Forth.
@@ -33,7 +33,7 @@ The goal is to find the simplest and fastest VM and bootstrap while keeping the 
 ## Layout
 
 - `4th/` — the common Forth layer (`ans.4th`, `tools.4th`, ...), shared by every platform.
-- [`platforms/c/`](platforms/c/README.md) — C89 VM and bootstrap for MCUs, desktop, server and as a C/C++ scripting language.
+- [`platforms/c/`](platforms/c/README.md) — C89 + C++ VM and bootstrap for MCUs, desktop, server and as a C/C++ scripting language.
 - [`platforms/java/`](platforms/java/README.md) — Java VM and bootstrap for Android, WearOS and as a Java scripting language.
 - [`platforms/js/`](platforms/js/README.md) — JavaScript VM and bootstrap for web, server and embedded JS interpreters.
 - [`platforms/bash/`](platforms/bash/README.md) — self-contained bash VM and bootstrap with no build step -experimental, slow-.
