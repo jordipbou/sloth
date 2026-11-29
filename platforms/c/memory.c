@@ -86,17 +86,19 @@ void sloth_l_store_(X* x) {
 
 void sloth_x_fetch_(X* x) {
 	CELL a;
+	uCELL v;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((int64_t*)a));
+	memcpy(&v, (void*)a, sizeof(v));
+	sloth_push(x, (CELL)v);
 }
 void sloth_x_store_(X* x) {
 	CELL a;
-	int64_t v;
+	uCELL v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
-	v = (int64_t)sloth_pop(x);
-	*((int64_t*)a) = v;
+	v = (uCELL)sloth_pop(x);
+	memcpy((void*)a, &v, sizeof(v));
 }
 
 /* == Bootstrapping ==================================== */
@@ -117,6 +119,8 @@ void sloth_bootstrap_memory_word_set(X* x) {
 	sloth_code(x, "W!", sloth_primitive(x, &sloth_w_store_));
 	sloth_code(x, "L@", sloth_primitive(x, &sloth_l_fetch_));
 	sloth_code(x, "L!", sloth_primitive(x, &sloth_l_store_));
-	sloth_code(x, "X@", sloth_primitive(x, &sloth_x_fetch_));
-	sloth_code(x, "X!", sloth_primitive(x, &sloth_x_store_));
+	if (CELL_BITS == 64) {
+		sloth_code(x, "X@", sloth_primitive(x, &sloth_x_fetch_));
+		sloth_code(x, "X!", sloth_primitive(x, &sloth_x_store_));
+	}
 }

@@ -11,7 +11,6 @@
 #ifndef SLOTH_LIB
 #define SLOTH_LIB
 
-#include<stdint.h>
 #include<setjmp.h>
 #include<stdlib.h>
 #include<stdio.h>
@@ -67,12 +66,19 @@
 
 /* Host file-offset type and large-file calls used by the file words. */
 #if defined(WINDOWS)
-typedef int64_t sloth_off_t;
+#if defined(_MSC_VER) && !defined(__clang__)
+typedef __int64 sloth_off_t;
+typedef unsigned __int64 sloth_uoff_t;
+#else
+__extension__ typedef long long sloth_off_t;
+__extension__ typedef unsigned long long sloth_uoff_t;
+#endif
 #define SLOTH_FTELL(f) _ftelli64(f)
 #define SLOTH_FSEEK(f, o, w) _fseeki64((f), (o), (w))
 #define SLOTH_FTRUNCATE(f, o) _chsize_s(_fileno(f), (o))
 #else
 typedef off_t sloth_off_t;
+typedef unsigned long sloth_uoff_t;
 #define SLOTH_FTELL(f) ftello(f)
 #define SLOTH_FSEEK(f, o, w) fseeko((f), (o), (w))
 #define SLOTH_FTRUNCATE(f, o) ftruncate(fileno(f), (o))

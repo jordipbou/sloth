@@ -927,27 +927,27 @@ void sloth_word_(X* x) {
 }
 
 int sloth__ud_to_off(uCELL hi, uCELL lo, sloth_off_t *out) {
-	uintmax_t v = (uintmax_t)lo;
-	uintmax_t h = (uintmax_t)hi;
+	sloth_uoff_t v = (sloth_uoff_t)lo;
+	sloth_uoff_t h = (sloth_uoff_t)hi;
 	sloth_off_t o;
 	int i;
 	for (i = 0; i < CELL_BITS; i++) {
-		if (h > ((uintmax_t)-1) / 2) return -1;
+		if (h > ((sloth_uoff_t)-1) / 2) return -1;
 		h *= 2;
 	}
 	v |= h;
 	o = (sloth_off_t)v;
-	if (o < 0 || (uintmax_t)o != v) return -1;
+	if (o < 0 || (sloth_uoff_t)o != v) return -1;
 	*out = o;
 	return 0;
 }
 
 void sloth__push_off(X* x, sloth_off_t v, CELL ior) {
-	uintmax_t u = (uintmax_t)v;
-	uintmax_t hi = u;
+	sloth_uoff_t u = (sloth_uoff_t)v;
+	sloth_uoff_t hi = u;
 	int i;
 	for (i = 0; i < CELL_BITS; i++) hi /= 2;
-	if ((uintmax_t)(uCELL)hi != hi) {
+	if ((sloth_uoff_t)(uCELL)hi != hi) {
 		sloth_push(x, 0);
 		sloth_push(x, 0);
 		sloth_push(x, -37);
@@ -1812,7 +1812,7 @@ void sloth_d_to_f_(X* x) {
 		r = ldexp((double)hi, CELL_BITS) + (double)lo;
 	} else {
 		/* negative number: -(2^(2*CELL_BITS) - unsigned_value) */
-		/* compute unsigned_value = ( (uintmax_t)hi << CELL_BITS ) | lo */
+		/* compute unsigned_value = ( (sloth_uoff_t)hi << CELL_BITS ) | lo */
 		/* but better to subtract from 0.0 */
 		r = - ( ldexp((double)(~(uCELL)hi), CELL_BITS) + (double)(~lo) + 1.0 );
 	}
@@ -1916,10 +1916,10 @@ void sloth_f_proximate_(X* x) {
 	} else if (r3 < 0.0) {
 		sloth_push(x, fabs(r1 - r2) < (fabs(r3)*(fabs(r1)+fabs(r2))) ? -1 : 0);
 	} else {
-		uint64_t a, b;
-		memcpy(&a, &r1, sizeof(double));
-		memcpy(&b, &r2, sizeof(double));
-		sloth_push(x, a == b ? -1 : 0);
+		unsigned char a[sizeof(double)], b[sizeof(double)];
+		memcpy(a, &r1, sizeof(double));
+		memcpy(b, &r2, sizeof(double));
+		sloth_push(x, memcmp(a, b, sizeof(double)) == 0 ? -1 : 0);
 	}
 }
 void sloth_f_atan2_(X* x) {

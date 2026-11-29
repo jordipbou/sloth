@@ -5,12 +5,15 @@ enable_testing()
 
 # Apply strict C90 only to sloth's own targets:
 function(sloth_strict_c target)
-  set_target_properties(${target} PROPERTIES
-    C_STANDARD 90
-    C_STANDARD_REQUIRED ON
-    C_EXTENSIONS OFF)
-  target_compile_options(${target} PRIVATE
-    $<$<COMPILE_LANGUAGE:C>:-pedantic-errors -Wall -Wextra -fno-common>)
+	set_target_properties(
+		${target}
+		PROPERTIES C_STANDARD 90
+							 C_STANDARD_REQUIRED ON
+							 C_EXTENSIONS OFF)
+	target_compile_options(
+		${target}
+		PRIVATE $<$<COMPILE_LANGUAGE:C>:-pedantic-errors -Wall
+						-Wextra -fno-common>)
 endfunction()
 
 # Make compilation fail if the standard is not enforced
@@ -23,32 +26,30 @@ endif()
 # gives a linker error if the -fcommon flag is not used.
 # That flag was changed to -fno-common as default in GCC 10.
 # As my current GCC is older than that, it uses -fcommon by
-# default and does not report the error.
-# Enforcing -fno-common to all builds to ensure this type
-# of errors do not pass thru again.
+# default and does not report the error. Enforcing
+# -fno-common to all builds to ensure this type of errors do
+# not pass thru again.
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 	add_compile_options(-fno-common)
 endif()
 
 # -- Required flags for Windows builds --------------------
 
-# Must be before FetchContent to ensure CPNBI and Unity
-# also use the correct flags on Windows.
+# Must be before FetchContent to ensure CPNBI and Unity also
+# use the correct flags on Windows.
 
-if (WIN32)
-	add_compile_definitions(	
-		_CRT_SECURE_NO_WARNINGS 
-		_CRT_NONSTDC_NO_DEPRECATE)
+if(WIN32)
+	add_compile_definitions(_CRT_SECURE_NO_WARNINGS
+													_CRT_NONSTDC_NO_DEPRECATE)
 
-	if (CMAKE_C_COMPILER_ID STREQUAL "Clang")
+	if(CMAKE_C_COMPILER_ID STREQUAL "Clang")
 		add_compile_definitions(_AMD64_)
 	endif()
 
-	set(
-		CMAKE_MSVC_RUNTIME_LIBRARY 
-		"MultiThreaded$<$<CONFIG:Debug>:Debug>" 
-		CACHE STRING "" FORCE)
- 
+	set(CMAKE_MSVC_RUNTIME_LIBRARY
+			"MultiThreaded$<$<CONFIG:Debug>:Debug>"
+			CACHE STRING "" FORCE)
+
 	add_compile_definitions(_MT)
 endif()
 
@@ -57,40 +58,49 @@ endif()
 include(FetchContent)
 
 # ThrowTheSwitch/Unity is the test suite used by Sloth
-FetchContent_Declare(
+fetchcontent_declare(
 	unity
 	GIT_REPOSITORY https://github.com/ThrowTheSwitch/Unity.git
-	GIT_TAG bbf8f3728a937c7627b8094de7ae13559d220ed5	
-)
+	GIT_TAG bbf8f3728a937c7627b8094de7ae13559d220ed5)
 
-FetchContent_MakeAvailable(unity)
+fetchcontent_makeavailable(unity)
 
-target_compile_definitions(unity PUBLIC UNITY_INCLUDE_DOUBLE)
+target_compile_definitions(unity
+													 PUBLIC UNITY_INCLUDE_DOUBLE)
 if(UNIX)
-    target_link_libraries(unity m)
+	target_link_libraries(unity m)
 endif()
 
-# CPNBI provides non-blocking console input for the desktop Facility
-# adapter. Its demo and test suite are not part of Sloth's build.
+# CPNBI provides non-blocking console input for the desktop
+# Facility adapter. Its demo and test suite are not part of
+# Sloth's build.
 if(NOT DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
-	set(CPNBI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-	set(CPNBI_BUILD_DEMO OFF CACHE BOOL "" FORCE)
+	set(CPNBI_BUILD_TESTS
+			OFF
+			CACHE BOOL "" FORCE)
+	set(CPNBI_BUILD_DEMO
+			OFF
+			CACHE BOOL "" FORCE)
 
-	FetchContent_Declare(
+	fetchcontent_declare(
 		cpnbi
 		GIT_REPOSITORY https://github.com/jordipbou/cpnbi.git
-		GIT_TAG c9331c5901a5ff40dd6c9f4a5007b44db377c15d
-	)
+		GIT_TAG c9331c5901a5ff40dd6c9f4a5007b44db377c15d)
 
-	FetchContent_MakeAvailable(cpnbi)
+	fetchcontent_makeavailable(cpnbi)
 endif()
 
-# Default dictionary size for sloth_new(), in bytes. Projects that
-# keep data in the Forth dictionary can raise it; the default keeps
-# the existing 512 KiB behavior for every other user.
-set(SLOTH_DICTIONARY_SIZE 524288 CACHE STRING
-	"Default Sloth dictionary size in bytes (sloth_new)")
-add_compile_definitions(SLOTH_DICTIONARY_SIZE=${SLOTH_DICTIONARY_SIZE})
+# Default dictionary size for sloth_new(), in bytes.
+# Projects that keep data in the Forth dictionary can raise
+# it; the default keeps the existing 512 KiB behavior for
+# every other user.
+set(SLOTH_DICTIONARY_SIZE
+		524288
+		CACHE
+			STRING
+			"Default Sloth dictionary size in bytes (sloth_new)")
+add_compile_definitions(
+	SLOTH_DICTIONARY_SIZE=${SLOTH_DICTIONARY_SIZE})
 
 add_library(sloth_lib STATIC sloth.c)
 target_include_directories(
@@ -166,31 +176,41 @@ add_executable(sloth repl.c)
 # on platform, so it works the same way on Linux and Windows
 # for both single- and multi-config generators.
 target_compile_definitions(
-	sloth 
+	sloth
 	PRIVATE
-	$<$<CONFIG:Debug>:ROOT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../">
-	$<$<CONFIG:Release>:ROOT_PATH="">
-)
+		$<$<CONFIG:Debug>:ROOT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../">
+		$<$<CONFIG:Release>:ROOT_PATH="">)
 
-# Make sure 4th/ is available next to the executable for 
-# release (and any non-Debug) builds. Debug builds read 
-# straight from the source tree (see ROOT_PATH above), 
-# so this copy is skipped there.
-add_custom_command(TARGET sloth POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E $<IF:$<CONFIG:Debug>,echo,copy_directory>
-	$<$<NOT:$<CONFIG:Debug>>:${CMAKE_CURRENT_SOURCE_DIR}/../../4th>
+# Make sure 4th/ is available next to the executable for
+# release (and any non-Debug) builds. Debug builds read
+# straight from the source tree (see ROOT_PATH above), so
+# this copy is skipped there.
+add_custom_command(
+	TARGET sloth
+	POST_BUILD
+	COMMAND
+		${CMAKE_COMMAND} -E
+		$<IF:$<CONFIG:Debug>,echo,copy_directory>
+		$<$<NOT:$<CONFIG:Debug>>:${CMAKE_CURRENT_SOURCE_DIR}/../../4th>
 		$<$<NOT:$<CONFIG:Debug>>:$<TARGET_FILE_DIR:sloth>/4th>
-	COMMENT "Copying 4th/ next to the sloth executable (release only)"
+	COMMENT
+		"Copying 4th/ next to the sloth executable (release only)"
 )
 
-# The Forth 2012 suite is also read from next to the executable
-# in non-Debug builds (Debug reads it straight from the source
-# tree via ROOT_PATH), so `ctest` finds it in both configs.
-add_custom_command(TARGET sloth POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E $<IF:$<CONFIG:Debug>,echo,copy_directory>
-	$<$<NOT:$<CONFIG:Debug>>:${CMAKE_CURRENT_SOURCE_DIR}/../../forth2012-test-suite>
+# The Forth 2012 suite is also read from next to the
+# executable in non-Debug builds (Debug reads it straight
+# from the source tree via ROOT_PATH), so `ctest` finds it
+# in both configs.
+add_custom_command(
+	TARGET sloth
+	POST_BUILD
+	COMMAND
+		${CMAKE_COMMAND} -E
+		$<IF:$<CONFIG:Debug>,echo,copy_directory>
+		$<$<NOT:$<CONFIG:Debug>>:${CMAKE_CURRENT_SOURCE_DIR}/../../forth2012-test-suite>
 		$<$<NOT:$<CONFIG:Debug>>:$<TARGET_FILE_DIR:sloth>/forth2012-test-suite>
-	COMMENT "Copying forth2012-test-suite/ next to the sloth executable (release only)"
+	COMMENT
+		"Copying forth2012-test-suite/ next to the sloth executable (release only)"
 )
 
 if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
@@ -262,8 +282,8 @@ endif()
 
 # -- CTest -------------------------------------------------
 # Single entry point for all C tests, on Linux and Windows:
-#   ctest --test-dir build -C <config> --output-on-failure
-# The Forth suite runs next to the executable so relative paths
+# ctest --test-dir build -C <config> --output-on-failure The
+# Forth suite runs next to the executable so relative paths
 # resolve in every config.
 
 add_test(NAME sloth_unit COMMAND test_sloth)
@@ -272,18 +292,20 @@ if(NOT DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	add_test(NAME sloth_unit_fp COMMAND test_sloth_fp)
 endif()
 
-# The Forth suite writes binary data, so it is checked by a small
-# CMake script that counts the reported failures (see the script for
-# the baseline). Without the FP word set there are no failures left.
+# The Forth suite writes binary data, so it is checked by a
+# small CMake script that counts the reported failures (see
+# the script for the baseline). Without the FP word set
+# there are no failures left.
 if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	set(SLOTH_FORTH_BASELINE 0)
 else()
 	set(SLOTH_FORTH_BASELINE 1)
 endif()
 
-add_test(NAME sloth_forth
-	COMMAND ${CMAKE_COMMAND}
-		-DSLOTH=$<TARGET_FILE:sloth>
+add_test(
+	NAME sloth_forth
+	COMMAND
+		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
-		-DBASELINE=${SLOTH_FORTH_BASELINE}
-		-P ${CMAKE_CURRENT_SOURCE_DIR}/check_forth_tests.cmake)
+		-DBASELINE=${SLOTH_FORTH_BASELINE} -P
+		${CMAKE_CURRENT_SOURCE_DIR}/check_forth_tests.cmake)
