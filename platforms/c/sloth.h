@@ -477,7 +477,7 @@ void sloth_move_(X* x);
 /* Compare without case */
 int sloth__compare(X* x, CELL a1, uCELL u1, CELL a2, uCELL u2);
 CELL sloth__search_word(X* x, CELL n, int l);
-CELL sloth_find_word(X* x, char* name);
+CELL sloth_find_word(X* x, const char* name);
 
 void sloth_find_(X* x);
 
@@ -539,8 +539,8 @@ void sloth_restore_input_(X* x);
 #ifndef SLOTH_NO_FILES
 void sloth__save_input_and_path(X* x);
 void sloth__restore_input_and_path(X* x);
-FILE* sloth__open_included_file(X* x, char* a, int l);
-void sloth__add_to_included_files_list(X* x, char* a, int l);
+FILE* sloth__open_included_file(X* x, const char* a, int l);
+void sloth__add_to_included_files_list(X* x, const char* a, int l);
 
 /* TODO INCLUDED can not be implemented in ANS Forth because */
 /* its needed to include ans.4th itself. */
@@ -692,8 +692,8 @@ void sloth_empty_return_stack_(X* x);
 /* -- Primitive, word and user variable creation ------- */
 
 CELL sloth_primitive(X* x, F f);
-CELL sloth_code(X* x, char* name, CELL xt);
-void sloth_user_variable(X* x, char* name, CELL d, CELL v);
+CELL sloth_code(X* x, const char* name, CELL xt);
+void sloth_user_variable(X* x, const char* name, CELL d, CELL v);
 
 /* -- Bootstrapping ------------------------------------ */
 
@@ -709,9 +709,9 @@ void sloth_free(X* x);
 
 /* -- Helpers to work with files from C ---------------- */
 
-void sloth_set_root_path(X* x, char* s);
-int sloth_include(X* x, char* f);
-void sloth_evaluate(X* x, char* s);
+void sloth_set_root_path(X* x, const char* s);
+int sloth_include(X* x, const char* f);
+void sloth_evaluate(X* x, const char* s);
 
 /* -- Helper REPL -------------------------------------- */
 

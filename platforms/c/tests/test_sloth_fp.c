@@ -802,7 +802,7 @@ void test_f_a_cos_h_(void) {
 /* -- String/numeric conversion --------------------------- */
 
 void test_to_float_integer(void) {
-	char *s = "42";
+	const char *s = "42";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 2);
 	sloth_to_float_(x);
@@ -811,7 +811,7 @@ void test_to_float_integer(void) {
 }
 
 void test_to_float_decimal(void) {
-	char *s = "3.14";
+	const char *s = "3.14";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
@@ -820,7 +820,7 @@ void test_to_float_decimal(void) {
 }
 
 void test_to_float_exponent(void) {
-	char *s = "1E3";
+	const char *s = "1E3";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);
@@ -829,7 +829,7 @@ void test_to_float_exponent(void) {
 }
 
 void test_to_float_negative(void) {
-	char *s = "-2.5";
+	const char *s = "-2.5";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
@@ -839,7 +839,7 @@ void test_to_float_negative(void) {
 
 void test_to_float_blanks_are_zero(void) {
 	/* A string of blanks represents 0E per ANS */
-	char *s = "   ";
+	const char *s = "   ";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);
@@ -849,7 +849,7 @@ void test_to_float_blanks_are_zero(void) {
 
 void test_to_float_trailing_space_fails(void) {
 	/* Trailing space must fail */
-	char *s = "1.0 ";
+	const char *s = "1.0 ";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
@@ -858,7 +858,7 @@ void test_to_float_trailing_space_fails(void) {
 }
 
 void test_to_float_invalid_fails(void) {
-	char *s = "abc";
+	const char *s = "abc";
 	sloth_push(x, (CELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);

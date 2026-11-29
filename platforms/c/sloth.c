@@ -716,7 +716,7 @@ CELL sloth__search_word(X* x, CELL n, int l) {
 	return 0;
 }
 
-CELL sloth_find_word(X* x, char* name) {
+CELL sloth_find_word(X* x, const char* name) {
 	return sloth__search_word(x, (CELL)name, strlen(name));
 }
 
@@ -1130,7 +1130,7 @@ void sloth__restore_input_and_path(X* x) {
 	sloth_pop(x);
 }
 
-FILE* sloth__open_included_file(X* x, char* a, int l) {
+FILE* sloth__open_included_file(X* x, const char* a, int l) {
 	FILE* f;
 	CELL root_len;
 	/* Whether the opened file came from the current path (strategies */
@@ -1212,7 +1212,7 @@ FILE* sloth__open_included_file(X* x, char* a, int l) {
 	return f;
 }
 
-void sloth__add_to_included_files_list(X* x, char* a, int l) {
+void sloth__add_to_included_files_list(X* x, const char* a, int l) {
 		/* TODO Check if this file has been included before, */
 		/* and in that case don't add it to the linked list. */
 		CELL here = sloth_here(x);
@@ -2253,13 +2253,13 @@ CELL sloth_primitive(X* x, F f) {
 	return 0 - x->p->last; 
 }
 
-CELL sloth_code(X* x, char* name, CELL xt) {
+CELL sloth_code(X* x, const char* name, CELL xt) {
 	CELL w = sloth_header(x, (CELL)name, strlen(name));
 	sloth_set_xt(x, w, xt);
 	return xt; 
 }
 
-void sloth_user_variable(X* x, char* name, CELL d, CELL v) {
+void sloth_user_variable(X* x, const char* name, CELL d, CELL v) {
 	CELL w = sloth_header(x, (CELL)name, strlen(name));
 	sloth_set_xt(x, w, sloth_here(x));
 	sloth_literal(x, (CELL)(x->u + d));
@@ -2580,9 +2580,9 @@ void sloth__init(X* x, CELL d, CELL dz, CELL u, CELL uz) {
 X* sloth_create(int psize, int dsize, int usize) {
 	X* x;
 
-	x = malloc(sizeof(X));
-	x->p = malloc(sizeof(sloth_P));
-	x->p->p = malloc(sizeof(F) * psize);
+	x = (X*)malloc(sizeof(X));
+	x->p = (sloth_P*)malloc(sizeof(sloth_P));
+	x->p->p = (F*)malloc(sizeof(F) * psize);
 	x->p->last = 0;
 	x->p->pz = psize;
 	x->d = (CELL)calloc(1, dsize);
@@ -2663,7 +2663,7 @@ int sloth__get_exe_dir(char* buf, int size) {
 /* - Relative to last opened file (this includes cwd when */
 /*                                 Sloth was started) */
 /* - Relative to root path */
-void sloth_set_root_path(X* x, char* s) {
+void sloth_set_root_path(X* x, const char* s) {
 	char *buffer;
 #ifdef SLOTH_DESKTOP
 	char buf[1024];
@@ -2728,7 +2728,7 @@ void sloth_set_root_path(X* x, char* s) {
 }
 
 
-int sloth_include(X* x, char* f) {
+int sloth_include(X* x, const char* f) {
 	CELL e;
 	/* Check if sloth_set_root_path has been set */
 	if (sloth_user_get(x, SLOTH_ROOT_PATH_LENGTH) == 0) {
@@ -2748,7 +2748,7 @@ int sloth_include(X* x, char* f) {
 	return e;
 }
 
-void sloth_evaluate(X* x, char* s) {
+void sloth_evaluate(X* x, const char* s) {
 	sloth_push(x, (CELL)s);
 	sloth_push(x, (CELL)strlen(s));
 	sloth_evaluate_(x);

@@ -2566,7 +2566,7 @@ void test_facility_e_key_to_char_(void) {
 #endif
 
 void test_source_(void) {
-	char *ibuf = "TEST";
+	const char *ibuf = "TEST";
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_ILEN, 4);
 	sloth_source_(x);
@@ -2576,7 +2576,7 @@ void test_source_(void) {
 }
 
 void test_word_(void) {
-	char *ibuf = "Hello world";
+	const char *ibuf = "Hello world";
 	CELL addr;
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2620,7 +2620,7 @@ void test_interpret_empty(void) {
 }
 
 void test_interpret_character_literals_interpret_mode(void) {
-	char *ibuf = "'a' 'b'";
+	const char *ibuf = "'a' 'b'";
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 7);
@@ -2631,7 +2631,7 @@ void test_interpret_character_literals_interpret_mode(void) {
 }
 
 void test_interpret_character_literals_compile_mode(void) {
-	char *ibuf = "'a' 'b'";
+	const char *ibuf = "'a' 'b'";
 	CELL here;
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2646,7 +2646,7 @@ void test_interpret_character_literals_compile_mode(void) {
 }
 
 void test_interpret_number_literals_interpret_mode(void) {
-	char *ibuf = "1 0 37 -560";
+	const char *ibuf = "1 0 37 -560";
 	sloth_user_set(x, SLOTH_BASE, 10);
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2682,7 +2682,7 @@ void test_interpret_number_literals_interpret_mode(void) {
 }
 
 void test_interpret_number_literals_compile_mode(void) {
-	char *ibuf = "1 0 37 -560";
+	const char *ibuf = "1 0 37 -560";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
@@ -2761,7 +2761,7 @@ void test_interpret_prefixed_double_literals_hex_base(void) {
 }
 
 void test_interpret_double_literals_compile_mode(void) {
-	char *ibuf = "3. #15.";
+	const char *ibuf = "3. #15.";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
@@ -2804,7 +2804,7 @@ void primitive1(X* x) { (void)x; p1 = 1; }
 void primitive2(X* x) { (void)x; p2 = 1; }
 
 void test_interpret_(void) {
-	char *ibuf = "11 PRIM1 13 PRIM2";
+	const char *ibuf = "11 PRIM1 13 PRIM2";
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
@@ -2819,7 +2819,7 @@ void test_interpret_(void) {
 }
 
 void test_interpret_compile_mode(void) {
-	char *ibuf = "11 PRIM1 13 PRIM2";
+	const char *ibuf = "11 PRIM1 13 PRIM2";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
@@ -2842,7 +2842,7 @@ void test_interpret_compile_mode(void) {
 }
 
 void test_interpret_immediate_words_compile_mode(void) {
-	char *ibuf = "11 PRIM1 13 PRIM2";
+	const char *ibuf = "11 PRIM1 13 PRIM2";
 	CELL here;
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2866,7 +2866,7 @@ void test_interpret_immediate_words_compile_mode(void) {
 /* -- Defining words ----------------------------------- */
 
 void test_colon_(void) {
-	char *name = "TEST";
+	const char *name = "TEST";
 	CELL here = sloth_here(x);
 	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2887,7 +2887,7 @@ void test_colon_no_name_(void) {
 }
 
 void test_semicolon_(void) {
-	char *name = "TEST";
+	const char *name = "TEST";
 	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
@@ -2920,9 +2920,9 @@ void postpone_primitive1(X* x) {
 }
 
 void test_postpone_(void) {
-	char *ibuf = ": TEST IMM-WORD ;";
-	char *ibuf2 = ": TEST POSTPONE IMM-WORD ;";
-	char *ibuf3 = "TEST";
+	const char *ibuf = ": TEST IMM-WORD ;";
+	const char *ibuf2 = ": TEST POSTPONE IMM-WORD ;";
+	const char *ibuf3 = "TEST";
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
@@ -2966,7 +2966,7 @@ void test_compile_comma_(void) {
 }
 
 void test_create_(void) {
-	char *name = "TEST";
+	const char *name = "TEST";
 	CELL here, xt;
 	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2984,7 +2984,7 @@ void test_create_(void) {
 }
 
 void test_do_does_(void) {
-	char *name = "TEST";
+	const char *name = "TEST";
 	CELL here, xt;
 	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -3015,7 +3015,7 @@ void test_does_(void) {
 }
 
 void test_evaluate_(void) {
-	char *buf = "11 12 +";
+	const char *buf = "11 12 +";
 	sloth_push(x, (CELL)buf);
 	sloth_push(x, 7);
 	sloth_code(x, "+", sloth_primitive(x, &sloth_plus_));
