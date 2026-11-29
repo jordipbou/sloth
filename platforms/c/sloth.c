@@ -9,6 +9,14 @@ int sloth_stdin_is_tty(void);
 #define SLOTH_F_ISNAN(x) ((x) != (x))
 #define SLOTH_F_ISINF(x) (!SLOTH_F_ISNAN(x) && (x) - (x) != 0.0)
 
+#ifdef WINDOWS
+#define SLOTH_CELL_FMT "%lld"
+#define SLOTH_CELL_ARG(v) (v)
+#else
+#define SLOTH_CELL_FMT "%ld"
+#define SLOTH_CELL_ARG(v) ((long)(v))
+#endif
+
 /* -- getch simple multiplatform definition and implementation  */
 
 #if defined(SLOTH_DESKTOP) && !defined(WINDOWS)
@@ -487,11 +495,7 @@ void sloth_throw(X* x, CELL e) {
 		    printf("BUFFER: <%.*s>\n", (int)ilen, (char*)ibuf);
 		    printf("TOKEN: <%.*s>\n", (int)(ilen - ipos), (char*)(ibuf + ipos));
 		}
-#if defined(WINDOWS)
-		printf("Exception: %Id\n", e);
-#else
-		printf("Exception: %ld\n", e);
-#endif
+		printf("Exception: " SLOTH_CELL_FMT "\n", SLOTH_CELL_ARG(e));
 		exit(e);
 	}
 }
@@ -1246,11 +1250,7 @@ void sloth__interpret_stream(X* x, FILE* f) {
 		e = sloth_catch(x, sloth_user_get(x, SLOTH_INTERPRET));
 		if (e != 0) {
 			printf("File: %s\n", (char*)sloth_user_get(x, SLOTH_PATH_START));
-			#ifdef WINDOWS
-				printf("Line (%lld): %s\n", linenumber, linebuf);	
-			#else
-				printf("Line (%ld): %s\n", linenumber, linebuf);	
-			#endif
+			printf("Line (" SLOTH_CELL_FMT "): %s\n", SLOTH_CELL_ARG(linenumber), linebuf);
 			sloth_throw(x, e);
 		}
 		linenumber++;
@@ -2228,11 +2228,7 @@ void sloth_f_e_dot_(X* x) {
 void sloth_f_dot_s_(X* x) {
 	int i;
 	(void)sloth__check_data_stack(x, 0, 0);
-#if defined(WINDOWS)
-	printf("F:<%Id> ", x->fp);
-#else
-	printf("F:<%ld> ", x->fp);
-#endif
+	printf("F:<" SLOTH_CELL_FMT "> ", SLOTH_CELL_ARG(x->fp));
 	for (i = 0; i < x->fp; i++) printf("%f ", x->f[i]);
 }
 
@@ -2629,7 +2625,7 @@ int sloth__get_exe_dir(char* buf, int size) {
 		}
 	}
 #else
-	ssize_t n = readlink("/proc/self/exe", buf, size - 1);
+	int n = (int)readlink("/proc/self/exe", buf, size - 1);
 	int i;
 	if (n <= 0) {
 		return 0;
