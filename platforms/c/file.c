@@ -1,5 +1,9 @@
 #include "file.h"
 
+#ifndef SLOTH_DESKTOP
+#error "The FILE word set requires SLOTH_DESKTOP"
+#endif
+
 #define SLOTH_CODE(w, f) sloth_code(x, w, sloth_primitive(x, &sloth_##f##_));
 
 /* -- File access methods ------------------------------ */

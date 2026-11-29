@@ -1,4 +1,6 @@
+#ifdef SLOTH_DESKTOP
 #define _POSIX_C_SOURCE 199309L
+#endif
 
 #include "facility.h"
 #include <time.h>
@@ -10,6 +12,7 @@
 /* -- Milliseconds multiplatform implementation -------- */
 /* Taken from: https://stackoverflow.com/a/28827188 */
 
+#ifdef SLOTH_DESKTOP
 #if defined(WIN32) || defined(_WIN32) || defined(_WIN64)
 /* Instead of including windows.h we just pre-define here */
 /* the Sleep function on the windows.h API. Including the */
@@ -35,6 +38,10 @@ void sleep_ms(int milliseconds) { /* cross-platform sleep */
 	usleep((milliseconds % 1000) * 1000);
 #endif
 }
+#else
+/* Without SLOTH_DESKTOP the host must provide its own delay or disable the Facility word set. */
+void sleep_ms(int milliseconds) { (void)milliseconds; }
+#endif
 
 /* == Facility words =================================== */
 

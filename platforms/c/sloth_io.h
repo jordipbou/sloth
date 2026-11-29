@@ -7,6 +7,9 @@ struct sloth_VM;
 
 /* Host input/output contract.  The hooks are host callbacks; the Forth
    words stay ordinary F primitives and call these functions. */
+/* A bare-metal build omits SLOTH_DESKTOP and must install both hooks with
+   sloth_set_input/sloth_set_output; the default keyboard, console and file
+   helpers are desktop-only. */
 typedef i32 (*SlothInput)(struct sloth_VM* x, int op);
 typedef i32 (*SlothOutput)(struct sloth_VM* x, int op, u8 c);
 

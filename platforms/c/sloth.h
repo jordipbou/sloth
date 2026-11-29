@@ -3,7 +3,7 @@
 /* getcwd) under the strict -std=c90 flag used to build */
 /* Sloth. */
 /* TODO Check this and c90 flag for different platforms */
-#if !defined(_POSIX_C_SOURCE) \
+#if defined(SLOTH_DESKTOP) && !defined(_POSIX_C_SOURCE) \
 	&& !defined(WIN32) && !defined(_WIN32) && !defined(_WIN64)
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -44,12 +44,12 @@
 
 /* -- getch multiplatform definition and implementation  */
 
-/* The default input hook uses the local getch instead of CPNBI on
-   purpose: Sloth must build on microcontrollers without a host console
-   library, and the VM/bootstrap must stay free of CPNBI. CPNBI is used
-   by the desktop Facility adapter only; a host that needs richer input
-   overrides x->input with sloth_set_input(). */
+/* The default input hook uses the local getch on the desktop host; a
+   bare-metal build (no SLOTH_DESKTOP) returns RETURN-KEY and must install
+   its own input hook with sloth_set_input(). CPNBI is used by the desktop
+   Facility adapter only; the VM/bootstrap stays free of it. */
 
+#ifdef SLOTH_DESKTOP
 #ifdef WINDOWS
 #include <conio.h>
 #else
@@ -63,8 +63,10 @@
 #include <libloaderapi.h>
 #include <io.h>
 #endif
+#endif
 
 /* Host file-offset type and large-file calls used by the file words. */
+#if defined(SLOTH_DESKTOP)
 #if defined(WINDOWS)
 #if defined(_MSC_VER) && !defined(__clang__)
 typedef __int64 sloth_off_t;
@@ -82,6 +84,13 @@ typedef unsigned long sloth_uoff_t;
 #define SLOTH_FTELL(f) ftello(f)
 #define SLOTH_FSEEK(f, o, w) fseeko((f), (o), (w))
 #define SLOTH_FTRUNCATE(f, o) ftruncate(fileno(f), (o))
+#endif
+#else
+typedef long sloth_off_t;
+typedef unsigned long sloth_uoff_t;
+#define SLOTH_FTELL(f) ftell(f)
+#define SLOTH_FSEEK(f, o, w) fseek((f), (o), (w))
+#define SLOTH_FTRUNCATE(f, o) (-1)
 #endif
 
 /* ----------------------------------------------------- */

@@ -1,6 +1,6 @@
 #include "sloth.h"
 
-#ifndef SLOTH_NO_FILES
+#if defined(SLOTH_DESKTOP) && !defined(SLOTH_NO_FILES)
 int sloth_stdin_is_tty(void);
 #endif
 
@@ -11,7 +11,7 @@ int sloth_stdin_is_tty(void);
 
 /* -- getch simple multiplatform definition and implementation  */
 
-#ifndef WINDOWS
+#if defined(SLOTH_DESKTOP) && !defined(WINDOWS)
 int getch(void) {
 	struct termios oldt, newt;
 	int ch;
@@ -811,10 +811,14 @@ void sloth_bye_(X* x) {
 static int
 sloth__default_key_value(X* x) {
 	(void)x;
+#ifdef SLOTH_DESKTOP
 #ifndef SLOTH_NO_FILES
 	if (!sloth_stdin_is_tty()) return SLOTH_RETURN_KEY;
 #endif
 	return getch();
+#else
+	return SLOTH_RETURN_KEY;
+#endif
 }
 
 static i32
@@ -1274,6 +1278,7 @@ void sloth_included_(X* x) {
 	}
 }
 
+#ifdef SLOTH_DESKTOP
 int sloth_stdin_is_tty(void) {
 #ifdef WINDOWS
 	return _isatty(_fileno(stdin));
@@ -1281,6 +1286,7 @@ int sloth_stdin_is_tty(void) {
 	return isatty(STDIN_FILENO);
 #endif
 }
+#endif
 
 void sloth_interpret_stdin(X* x) {
 	sloth__interpret_stream(x, stdin);
@@ -2608,6 +2614,7 @@ void sloth_free(X* x) {
 
 /* Helpers to work with files from C */
 
+#ifdef SLOTH_DESKTOP
 int sloth__get_exe_dir(char* buf, int size) {
 #ifdef WINDOWS
 	DWORD n = GetModuleFileNameA(NULL, buf, (DWORD)size);
@@ -2637,6 +2644,7 @@ int sloth__get_exe_dir(char* buf, int size) {
 #endif
 	return 0;
 }
+#endif
 
 /* root path is where Sloth will find for the 4th/ */
 /* directory. There are the Forth files needed by this */
@@ -2661,13 +2669,20 @@ int sloth__get_exe_dir(char* buf, int size) {
 /* - Relative to root path */
 void sloth_set_root_path(X* x, char* s) {
 	char *buffer;
+#ifdef SLOTH_DESKTOP
 	char buf[1024];
+#endif
 	int l = 0;
 	int cwd_len = 0;
 	CELL cap;
 	if (s == 0 || strlen(s) == 0) {
+#ifdef SLOTH_DESKTOP
 		l = sloth__get_exe_dir(buf, 1024);
 		s = buf;	
+#else
+		l = 0;
+		s = "";
+#endif
 	} else {
 		l = strlen(s);
 	}
@@ -2676,10 +2691,14 @@ void sloth_set_root_path(X* x, char* s) {
 	/* SLOTH_PATHS and SLOTH_INCLUDED_FILES. */
 	cap = (CELL)(x->u + SLOTH_INCLUDED_FILES) - (CELL)(x->u + SLOTH_PATHS);
 
+#ifdef SLOTH_DESKTOP
 #ifdef WINDOWS
 	buffer = _getcwd(NULL, 0);
 #else
 	buffer = getcwd(NULL, 0);
+#endif
+#else
+	buffer = 0;
 #endif
 	if (buffer) {
 		cwd_len = strlen(buffer);
@@ -2750,7 +2769,7 @@ void sloth_repl(X* x) {
 }
 
 void sloth_run(X* x) {
-#ifndef SLOTH_NO_FILES
+#if defined(SLOTH_DESKTOP) && !defined(SLOTH_NO_FILES)
 	if (!sloth_stdin_is_tty()) { 
 		sloth_interpret_stdin(x); 
 		return; 

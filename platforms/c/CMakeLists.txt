@@ -90,6 +90,9 @@ if(NOT DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
 	fetchcontent_makeavailable(cpnbi)
 endif()
 
+# The desktop build provides the POSIX/Windows host layer.
+add_compile_definitions(SLOTH_DESKTOP)
+
 # Default dictionary size for sloth_new(), in bytes.
 # Projects that keep data in the Forth dictionary can raise
 # it; the default keeps the existing 512 KiB behavior for
