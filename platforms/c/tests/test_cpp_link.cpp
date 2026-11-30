@@ -1,5 +1,4 @@
 #include "sloth.h"
-#include "sloth_io.h"
 #include "file.h"
 #include "memory.h"
 #include "facility.h"

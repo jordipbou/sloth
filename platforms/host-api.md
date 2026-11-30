@@ -19,7 +19,7 @@ do([...]) -> executes host functions chained
 
 ## Input/output contract
 
-The VM keeps two typed hooks, declared in `platforms/c/sloth_io.h`:
+The VM keeps two typed hooks, declared in `platforms/c/sloth.h`:
 
 ```c
 int32_t input (X* x, int op);        /* KEY, KEY?, EKEY, EKEY? */
@@ -38,6 +38,6 @@ desktop `sloth` executable installs a CPNBI input adapter when the
 Facility word set is built. CPNBI EOF is mapped to the return key so
 `ACCEPT` and `QUIT` terminate; `KEY_AVAILABLE` follows CPNBI's
 "a read will not block" rule. `EKEY` uses the 32-bit CPNBI event
-encoding described in `sloth_io.h`; a 16-bit CELL build would need a
+encoding described in `sloth.h`; a 16-bit CELL build would need a
 compact profile or a token table (see the 16-bit SOMEDAY in
 `~/hub/org/proj.sloth.org`).

@@ -1,8 +1,6 @@
 set(core_files
 		sloth.h
 		sloth.c
-		sloth_types.h
-		sloth_io.h
 		file.h
 		file.c
 		memory.h

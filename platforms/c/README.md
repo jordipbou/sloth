@@ -6,7 +6,7 @@ The portable core is ISO C89 and must compile as C++ (C++11+). Features that can
 
 ## Compatibility and layers
 
-The portable core uses only C89 headers and integer types: `i8`/`u8`/`i16`/`u16`/`i32`/`u32` from `sloth_types.h`, `CELL` as `ptrdiff_t` and `uCELL` as `size_t`. `<stdint.h>` is not included.
+The portable core uses only C89 headers and integer types: `i8`/`u8`/`i16`/`u16`/`i32`/`u32` from `sloth.h`, `CELL` as `ptrdiff_t` and `uCELL` as `size_t`. `<stdint.h>` is not included.
 
 The Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets are C89. File and Facility are platform layers: File requires the desktop host; Facility's keyboard/time words use the host input/output hooks and the platform sleep. `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`, so they appear on 64-bit cells and are absent on 32/16-bit cells.
 

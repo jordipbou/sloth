@@ -171,7 +171,7 @@ Source state is `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`. `SOURCE-
 
 `sloth_run` chooses: if stdin is not a TTY, interpret stdin line by line; otherwise run the Forth `QUIT` word (`sloth.c:2691-2715`). `QUIT` (`ans.4th:1426`) empties the return stack, sets `SOURCE-ID` to 0, and loops `REFILL` / `['] INTERPRET CATCH`, printing `OK`, `Compiling`, or the exception number.
 
-`EMIT`, `KEY`, `KEY?`, `EKEY` and `EKEY?` go through the `SlothInput`/`SlothOutput` hooks in `sloth_io.h`. The defaults are `getch` and `printf`; the desktop executable installs a CPNBI input adapter (`repl.c`). `EMIT?` asks the output hook, and CPNBI EOF is mapped to the return key so `ACCEPT` and `QUIT` terminate.
+`EMIT`, `KEY`, `KEY?`, `EKEY` and `EKEY?` go through the `SlothInput`/`SlothOutput` hooks in `sloth.h`. The defaults are `getch` and `printf`; the desktop executable installs a CPNBI input adapter (`repl.c`). `EMIT?` asks the output hook, and CPNBI EOF is mapped to the return key so `ACCEPT` and `QUIT` terminate.
 
 ## 9. Exceptions
 
@@ -213,7 +213,7 @@ The design reason is in `proj.sloth.org`: keeping indices on the return stack wo
 
 ## 13. C89 core, platform layers and C++
 
-`platforms/c` uses only C89 language and headers. The fixed-width types are `i8`, `u8`, `i16`, `u16`, `i32` and `u32` from `sloth_types.h` (width-checked with `<limits.h>`); `CELL` is `ptrdiff_t` and `uCELL` is `size_t`. `<stdint.h>` is not included. Converting a pointer to `CELL` is implementation-defined in C89, but it is the dictionary address model.
+`platforms/c` uses only C89 language and headers. The fixed-width types are `i8`, `u8`, `i16`, `u16`, `i32` and `u32` from `sloth.h` (width-checked with `<limits.h>`); `CELL` is `ptrdiff_t` and `uCELL` is `size_t`. `<stdint.h>` is not included. Converting a pointer to `CELL` is implementation-defined in C89, but it is the dictionary address model.
 
 The C89 part is the VM and bootstrap plus the Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets. Floating uses C89 `double` and math; the C99-only functions are hand-written. File and Facility are platform layers: File (`file.c`) requires `SLOTH_DESKTOP` and uses the host file offsets and calls; Facility's keyboard/time words use the host input/output hooks and its `MS` uses the platform sleep (or is a no-op without `SLOTH_DESKTOP`). `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`; they use `uCELL`/`memcpy`, so 64-bit cells get them and 32/16-bit cells do not.
 
