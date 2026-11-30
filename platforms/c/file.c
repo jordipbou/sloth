@@ -4,9 +4,10 @@
 #error "The FILE word set requires SLOTH_DESKTOP"
 #endif
 
-#define SLOTH_CODE(w, f) sloth_code(x, w, sloth_primitive(x, &sloth_##f##_));
+#define SLOTH_CODE(w, f)                              \
+	sloth_code(x, w, sloth_primitive(x, &sloth_##f##_));
 
-/* -- File access methods ------------------------------ */
+/* -- File access methods -------------------------- */
 
 const char SLOTH_READ_ONLY[] = "r";
 const char SLOTH_READ_ONLY_BIN[] = "rb";
@@ -15,8 +16,9 @@ const char SLOTH_READ_WRITE_BIN[] = "rb+";
 const char SLOTH_WRITE_ONLY[] = "w";
 const char SLOTH_WRITE_ONLY_BIN[] = "wb";
 
-void sloth_bin_(X* x) {
-	char *fam;
+void
+sloth_bin_(X* x) {
+	char* fam;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	fam = (char*)sloth_pop(x);
 	if (fam == SLOTH_READ_ONLY) {
@@ -30,28 +32,32 @@ void sloth_bin_(X* x) {
 	}
 }
 
-void sloth_r_slash_o_(X* x) {
+void
+sloth_r_slash_o_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
-	sloth_push(x, (CELL)SLOTH_READ_ONLY);	
+	sloth_push(x, (CELL)SLOTH_READ_ONLY);
 }
 
-void sloth_r_slash_w_(X* x) {
+void
+sloth_r_slash_w_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
 	sloth_push(x, (CELL)SLOTH_READ_WRITE);
 }
 
-void sloth_w_slash_o_(X* x) {
+void
+sloth_w_slash_o_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
 	sloth_push(x, (CELL)SLOTH_WRITE_ONLY);
 }
 
-/* -- File operations ---------------------------------- */
+/* -- File operations ------------------------------ */
 
-void sloth_create_file_(X* x) {
-	FILE *fptr;
-	char *fam;
+void
+sloth_create_file_(X* x) {
+	FILE* fptr;
+	char* fam;
 	int l;
-	char *caddr;
+	char* caddr;
 	char buf[512];
 	if (!sloth__check_data_stack(x, 3, 2)) return;
 	fam = (char*)sloth_pop(x);
@@ -60,7 +66,7 @@ void sloth_create_file_(X* x) {
 	memcpy(buf, caddr, l);
 	buf[l] = 0;
 	/* Create/recreate file by opening it as write */
-	fptr = fopen(buf, "w"); 
+	fptr = fopen(buf, "w");
 	if (fptr) {
 		fclose(fptr);
 		fptr = fopen(buf, fam);
@@ -74,11 +80,12 @@ void sloth_create_file_(X* x) {
 	sloth_push(x, -37);
 }
 
-void sloth_open_file_(X* x) {
-	FILE *fptr;
-	char *fam;
+void
+sloth_open_file_(X* x) {
+	FILE* fptr;
+	char* fam;
 	int l;
-	char *caddr;
+	char* caddr;
 	char buf[512];
 	if (!sloth__check_data_stack(x, 3, 2)) return;
 	fam = (char*)sloth_pop(x);
@@ -96,20 +103,24 @@ void sloth_open_file_(X* x) {
 	}
 }
 
-void sloth_close_file_(X* x) {
+void
+sloth_close_file_(X* x) {
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	sloth_push(x, fclose((FILE*)sloth_pop(x)));
 }
 
-void sloth_file_size_(X* x) {
-	FILE *fptr;
+void
+sloth_file_size_(X* x) {
+	FILE* fptr;
 	sloth_off_t pos, size;
 	if (!sloth__check_data_stack(x, 1, 3)) return;
 	fptr = (FILE*)sloth_pop(x);
 	pos = SLOTH_FTELL(fptr);
-	if (pos >= 0 && SLOTH_FSEEK(fptr, 0, SEEK_END) == 0) {
+	if (pos >= 0
+	    && SLOTH_FSEEK(fptr, 0, SEEK_END) == 0) {
 		size = SLOTH_FTELL(fptr);
-		if (size >= 0 && SLOTH_FSEEK(fptr, pos, SEEK_SET) == 0) {
+		if (size >= 0
+		    && SLOTH_FSEEK(fptr, pos, SEEK_SET) == 0) {
 			sloth__push_off(x, size, 0);
 			return;
 		}
@@ -117,8 +128,9 @@ void sloth_file_size_(X* x) {
 	sloth__push_off(x, 0, -37);
 }
 
-void sloth_reposition_file_(X* x) {
-	FILE *fptr;
+void
+sloth_reposition_file_(X* x) {
+	FILE* fptr;
 	uCELL udh, udl;
 	sloth_off_t offset;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
@@ -129,18 +141,22 @@ void sloth_reposition_file_(X* x) {
 		sloth_push(x, -37);
 		return;
 	}
-	sloth_push(x, SLOTH_FSEEK(fptr, offset, SEEK_SET) ? -37 : 0);
+	sloth_push(x, SLOTH_FSEEK(fptr, offset, SEEK_SET)
+	                  ? -37
+	                  : 0);
 }
 
-void sloth_flush_file_(X* x) {
-	FILE *fptr;
+void
+sloth_flush_file_(X* x) {
+	FILE* fptr;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	fptr = (FILE*)sloth_pop(x);
 	sloth_push(x, fflush(fptr));
 }
 
-void sloth_resize_file_(X* x) {
-	FILE *fptr;
+void
+sloth_resize_file_(X* x) {
+	FILE* fptr;
 	uCELL udh, udl;
 	sloth_off_t size;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
@@ -158,9 +174,10 @@ void sloth_resize_file_(X* x) {
 	sloth_push(x, SLOTH_FTRUNCATE(fptr, size) ? -37 : 0);
 }
 
-void sloth_delete_file_(X* x) {
+void
+sloth_delete_file_(X* x) {
 	int l;
-	char *caddr;
+	char* caddr;
 	char buf[512];
 	if (!sloth__check_data_stack(x, 2, 1)) return;
 	l = (int)sloth_pop(x);
@@ -170,7 +187,8 @@ void sloth_delete_file_(X* x) {
 	sloth_push(x, !remove(buf) ? 0 : -37);
 }
 
-void sloth_rename_file_(X* x) {
+void
+sloth_rename_file_(X* x) {
 	unsigned int u1, u2;
 	char *caddr1, *caddr2;
 	char buf2[512], buf1[512];
@@ -186,9 +204,10 @@ void sloth_rename_file_(X* x) {
 	sloth_push(x, !rename(buf1, buf2) ? 0 : -37);
 }
 
-void sloth_file_status_(X* x) {
+void
+sloth_file_status_(X* x) {
 	unsigned int u;
-	char *caddr;
+	char* caddr;
 	char buf[512];
 	if (!sloth__check_data_stack(x, 2, 2)) return;
 	u = (unsigned int)sloth_pop(x);
@@ -196,19 +215,20 @@ void sloth_file_status_(X* x) {
 	memcpy(buf, caddr, u);
 	buf[u] = 0;
 	/* A value with implementation-defined information */
-	/* about the file has to be returned. As I don't have */
-	/* any clue about what time of information is expected */
-	/* I just return 0. */
-	sloth_push(x, 0); 
+	/* about the file has to be returned. As I don't */
+	/* have any clue about what time of information is */
+	/* expected I just return 0. */
+	sloth_push(x, 0);
 	sloth_push(x, !access(buf, F_OK) ? 0 : -37);
 }
 
-/* -- Read operations ---------------------------------- */
+/* -- Read operations ------------------------------ */
 
-void sloth_read_file_(X* x) {
-	FILE *fptr;
+void
+sloth_read_file_(X* x) {
+	FILE* fptr;
 	int u1, count;
-	char *caddr;
+	char* caddr;
 	if (!sloth__check_data_stack(x, 3, 2)) return;
 	fptr = (FILE*)sloth_pop(x);
 	u1 = (int)sloth_pop(x);
@@ -224,12 +244,13 @@ void sloth_read_file_(X* x) {
 	}
 }
 
-/* -- Write operations --------------------------------- */
+/* -- Write operations ----------------------------- */
 
-void sloth_write_line_(X* x) {
-	FILE *fptr;
+void
+sloth_write_line_(X* x) {
+	FILE* fptr;
 	int l;
-	char *caddr;
+	char* caddr;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
 	fptr = (FILE*)sloth_pop(x);
 	l = (int)sloth_pop(x);
@@ -243,10 +264,11 @@ void sloth_write_line_(X* x) {
 	}
 }
 
-void sloth_write_file_(X* x) {
-	FILE *fptr;
+void
+sloth_write_file_(X* x) {
+	FILE* fptr;
 	int l;
-	char *caddr;
+	char* caddr;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
 	fptr = (FILE*)sloth_pop(x);
 	l = (int)sloth_pop(x);
@@ -259,14 +281,15 @@ void sloth_write_file_(X* x) {
 	}
 }
 
-/* -- Loading scripts ---------------------------------- */
+/* -- Loading scripts ------------------------------ */
 
-int sloth__is_file_included(X* x, char *a1, uCELL u1) {
+int
+sloth__is_file_included(X* x, char* a1, uCELL u1) {
 	/* TODO iterate from last included file to first */
 	CELL name = sloth_user_get(x, SLOTH_INCLUDED_FILES);
 	while (name != 0) {
 		CELL u2 = sloth_fetch(x, name + sCELL);
-		CELL a2 = name + 2*sCELL;
+		CELL a2 = name + 2 * sCELL;
 		if (sloth__compare(x, (CELL)a1, u1, a2, u2)) {
 			return 1;
 		}
@@ -275,7 +298,8 @@ int sloth__is_file_included(X* x, char *a1, uCELL u1) {
 	return 0;
 }
 
-void sloth_required_(X* x) {
+void
+sloth_required_(X* x) {
 	uCELL u;
 	char* caddr;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -288,27 +312,30 @@ void sloth_required_(X* x) {
 	}
 }
 
-void sloth_require_(X* x) {
+void
+sloth_require_(X* x) {
 	CELL addr;
-	sloth_push(x, 32); sloth_word_(x);
+	sloth_push(x, 32);
+	sloth_word_(x);
 	addr = sloth_pop(x);
 	sloth_push(x, addr + suCHAR);
 	sloth_push(x, sloth_c_fetch(x, addr));
 	sloth_required_(x);
 }
 
-/* == Bootstrapping ==================================== */
+/* == Bootstrapping ================================ */
 
-void sloth_bootstrap_file_word_set(X* x) {
-	
-	/* -- File access methods ---------------------------- */
+void
+sloth_bootstrap_file_word_set(X* x) {
+
+	/* -- File access methods ------------------------- */
 
 	SLOTH_CODE("BIN", bin);
 	SLOTH_CODE("R/O", r_slash_o);
 	SLOTH_CODE("R/W", r_slash_w);
 	SLOTH_CODE("W/O", w_slash_o);
 
-	/* -- File operations -------------------------------- */
+	/* -- File operations ----------------------------- */
 
 	SLOTH_CODE("CREATE-FILE", create_file);
 	SLOTH_CODE("OPEN-FILE", open_file);
@@ -321,16 +348,16 @@ void sloth_bootstrap_file_word_set(X* x) {
 	SLOTH_CODE("RENAME-FILE", rename_file);
 	SLOTH_CODE("FILE-STATUS", file_status);
 
-	/* -- Read operations -------------------------------- */
+	/* -- Read operations ----------------------------- */
 
 	SLOTH_CODE("READ-FILE", read_file);
 
-	/* -- Write operations ------------------------------- */
+	/* -- Write operations ---------------------------- */
 
 	SLOTH_CODE("WRITE-LINE", write_line);
 	SLOTH_CODE("WRITE-FILE", write_file);
 
-	/* -- Loading scripts -------------------------------- */
+	/* -- Loading scripts ----------------------------- */
 
 	SLOTH_CODE("REQUIRED", required);
 	SLOTH_CODE("REQUIRE", require);

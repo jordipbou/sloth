@@ -1,9 +1,10 @@
 #include "memory.h"
 
-/* -- Locals words ------------------------------------- */
+/* -- Locals words --------------------------------- */
 
-void sloth_allocate_(X* x) {
-	void *ptr;
+void
+sloth_allocate_(X* x) {
+	void* ptr;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	ptr = malloc(sloth_pop(x));
 	if (ptr) {
@@ -15,18 +16,20 @@ void sloth_allocate_(X* x) {
 	}
 }
 
-void sloth_free_(X* x) {
+void
+sloth_free_(X* x) {
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	free((void *)sloth_pop(x));
+	free((void*)sloth_pop(x));
 	sloth_push(x, 0);
 }
 
-void sloth_resize_(X* x) {
+void
+sloth_resize_(X* x) {
 	CELL u;
 	void *addr, *ptr;
 	if (!sloth__check_data_stack(x, 2, 1)) return;
 	u = sloth_pop(x);
-	addr = (void *)sloth_pop(x);
+	addr = (void*)sloth_pop(x);
 	ptr = realloc(addr, u);
 	if (ptr) {
 		sloth_push(x, (CELL)ptr);
@@ -37,15 +40,17 @@ void sloth_resize_(X* x) {
 	}
 }
 
-/* -- Special memory access words proposal ------------- */
+/* -- Special memory access words proposal --------- */
 
-void sloth_b_fetch_(X* x) { 
+void
+sloth_b_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((BYTE_*)a));
+	sloth_push(x, (CELL) * ((BYTE_*)a));
 }
-void sloth_b_store_(X* x) {
+void
+sloth_b_store_(X* x) {
 	CELL a;
 	BYTE_ v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -54,13 +59,15 @@ void sloth_b_store_(X* x) {
 	*((BYTE_*)a) = v;
 }
 
-void sloth_w_fetch_(X* x) { 
+void
+sloth_w_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((i16*)a));
+	sloth_push(x, (CELL) * ((i16*)a));
 }
-void sloth_w_store_(X* x) {
+void
+sloth_w_store_(X* x) {
 	CELL a;
 	i16 v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -69,13 +76,15 @@ void sloth_w_store_(X* x) {
 	*((i16*)a) = v;
 }
 
-void sloth_l_fetch_(X* x) {
+void
+sloth_l_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL)*((i32*)a));
+	sloth_push(x, (CELL) * ((i32*)a));
 }
-void sloth_l_store_(X* x) {
+void
+sloth_l_store_(X* x) {
 	CELL a;
 	i32 v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -84,7 +93,8 @@ void sloth_l_store_(X* x) {
 	*((i32*)a) = v;
 }
 
-void sloth_x_fetch_(X* x) {
+void
+sloth_x_fetch_(X* x) {
 	CELL a;
 	uCELL v;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
@@ -92,7 +102,8 @@ void sloth_x_fetch_(X* x) {
 	memcpy(&v, (void*)a, sizeof(v));
 	sloth_push(x, (CELL)v);
 }
-void sloth_x_store_(X* x) {
+void
+sloth_x_store_(X* x) {
 	CELL a;
 	uCELL v;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -101,26 +112,38 @@ void sloth_x_store_(X* x) {
 	memcpy((void*)a, &v, sizeof(v));
 }
 
-/* == Bootstrapping ==================================== */
+/* == Bootstrapping ================================ */
 
-void sloth_bootstrap_memory_word_set(X* x) {
-	
-	/* -- Locals words ----------------------------------- */
+void
+sloth_bootstrap_memory_word_set(X* x) {
 
-	sloth_code(x, "ALLOCATE", sloth_primitive(x, &sloth_allocate_));
-	sloth_code(x, "FREE", sloth_primitive(x, &sloth_free_));
-	sloth_code(x, "RESIZE", sloth_primitive(x, &sloth_resize_));
+	/* -- Locals words -------------------------------- */
 
-	/* -- Special memory proposal words ------------------ */
+	sloth_code(x, "ALLOCATE",
+	           sloth_primitive(x, &sloth_allocate_));
+	sloth_code(x, "FREE",
+	           sloth_primitive(x, &sloth_free_));
+	sloth_code(x, "RESIZE",
+	           sloth_primitive(x, &sloth_resize_));
 
-	sloth_code(x, "B@", sloth_primitive(x, &sloth_b_fetch_));
-	sloth_code(x, "B!", sloth_primitive(x, &sloth_b_store_));
-	sloth_code(x, "W@", sloth_primitive(x, &sloth_w_fetch_));
-	sloth_code(x, "W!", sloth_primitive(x, &sloth_w_store_));
-	sloth_code(x, "L@", sloth_primitive(x, &sloth_l_fetch_));
-	sloth_code(x, "L!", sloth_primitive(x, &sloth_l_store_));
+	/* -- Special memory proposal words --------------- */
+
+	sloth_code(x, "B@",
+	           sloth_primitive(x, &sloth_b_fetch_));
+	sloth_code(x, "B!",
+	           sloth_primitive(x, &sloth_b_store_));
+	sloth_code(x, "W@",
+	           sloth_primitive(x, &sloth_w_fetch_));
+	sloth_code(x, "W!",
+	           sloth_primitive(x, &sloth_w_store_));
+	sloth_code(x, "L@",
+	           sloth_primitive(x, &sloth_l_fetch_));
+	sloth_code(x, "L!",
+	           sloth_primitive(x, &sloth_l_store_));
 	if (CELL_BITS == 64) {
-		sloth_code(x, "X@", sloth_primitive(x, &sloth_x_fetch_));
-		sloth_code(x, "X!", sloth_primitive(x, &sloth_x_store_));
+		sloth_code(x, "X@",
+		           sloth_primitive(x, &sloth_x_fetch_));
+		sloth_code(x, "X!",
+		           sloth_primitive(x, &sloth_x_store_));
 	}
 }
