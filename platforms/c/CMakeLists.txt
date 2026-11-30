@@ -222,6 +222,16 @@ add_custom_command(
 		"Copying forth2012-test-suite/ next to the sloth executable (release only)"
 )
 
+# Both copies above are POST_BUILD, so they only run when sloth is
+# relinked. Making the copied files link dependencies means editing
+# the Forth sources or the suite relinks sloth and refreshes them,
+# instead of leaving a stale runtime next to the executable.
+file(GLOB_RECURSE SLOTH_RUNTIME_FILES CONFIGURE_DEPENDS
+	${CMAKE_CURRENT_SOURCE_DIR}/../../4th/*
+	${CMAKE_CURRENT_SOURCE_DIR}/../../forth2012-test-suite/*)
+set_property(TARGET sloth APPEND PROPERTY LINK_DEPENDS
+	${SLOTH_RUNTIME_FILES})
+
 if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	target_compile_definitions(
 		sloth PRIVATE SLOTH_WITHOUT_FLOATING_POINT)
