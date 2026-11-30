@@ -812,7 +812,15 @@ FORTH-WORDLIST SET-CURRENT
 ?\		0 ?DO I CELLS context + ! LOOP
 ?\ ;
 
-?: WORDLIST ( -- wid ) HERE 0 , ;
+VARIABLE (WORDLISTS)	\ Linked list of wordlists
+
+\ A wordlist is implemented as [head(word)][next(wid)]:
+?: WORDLIST ( -- wid )
+?\		HERE				\ wid - address of this wordlist
+?\		0 ,					\ wordlist head initialization
+?\		(WORDLISTS) @ ,		\ wordlist next initialization
+?\		DUP (WORDLISTS) !	\ store this wordlist 
+?\ ;
 
 ?: ALSO ( -- ) GET-ORDER OVER SWAP 1+ SET-ORDER ;
 
@@ -828,20 +836,64 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- Markers ----------------------------------------------
 
+\ TODO This code was AI created and needs revision of
+\ the style. It works well though and implemented what
+\ I needed.
+
 \ MARKER creates a word that stores how to delete all
 \ definitions created after it from dictionary,
-\ including itself.
+\ including itself: HERE, the wordlist registry, each
+\ wordlist head, CURRENT and the search order.
 
-?: DO-MARKER ( -- )
-?\		DUP CELL+ @ HERE - ALLOT
-?\		@ GET-CURRENT !
+VARIABLE (MARKER) \ HERE while defining, body while running
+VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
+
+\ The two default wordlists FORTH-WORDLIST and 
+\ INTERNAL-WORDLIST have no link cell, so they are
+\ the fixed prelude of the (head, wid) pair list.
+
+?: (MARKER-PAIR) ( wid -- next )
+?\		DUP @ DUP (MARKER-NT) @ = IF @ THEN , DUP , CELL+ @
 ?\ ;
 
-\ PLATFORM DEPENDENT
+?: (MARKER-PAIRS) ( -- m )
+?\		0 (WORDLISTS) @
+?\		BEGIN DUP WHILE CELL+ @ SWAP 1+ SWAP REPEAT
+?\		DROP 2 +
+?\ ;
+
+?: (MARKER-STORE-PAIRS) ( -- )
+?\		FORTH-WORDLIST (MARKER-PAIR) DROP
+?\		INTERNAL-WORDLIST (MARKER-PAIR) DROP
+?\		(WORDLISTS) @ BEGIN DUP WHILE (MARKER-PAIR) REPEAT DROP
+?\ ;
+
+?: DO-MARKER ( a -- )
+?\		(MARKER) !
+?\		(MARKER) @ CELL+ @ (WORDLISTS) !
+?\		(MARKER) @ 2 CELLS + @ SET-CURRENT
+?\		(MARKER) @ 3 CELLS + @ DUP #ORDER !
+?\		(MARKER) @ 4 CELLS + SWAP 0 ?DO
+?\			DUP @ CONTEXT I CELLS + ! CELL+
+?\		LOOP DROP
+?\		(MARKER) @ 3 CELLS + @ 5 + CELLS (MARKER) @ +
+?\		(MARKER) @ 3 CELLS + @ 4 + CELLS (MARKER) @ + @
+?\		0 ?DO
+?\			DUP @ OVER CELL+ @ ! 2 CELLS +
+?\		LOOP DROP
+?\		(MARKER) @ @ HERE - ALLOT
+?\ ;
+
 ?: MARKER ( "<spaces>name" -- )
-?\		HERE GET-CURRENT @
+?\		HERE (MARKER) !
 ?\		CREATE
-?\		, ,
+?\		(MARKER) @ ,
+?\		(WORDLISTS) @ ,
+?\		GET-CURRENT ,
+?\		#ORDER @ DUP , 0 ?DO CONTEXT I CELLS + @ , LOOP
+?\		GET-CURRENT @ (MARKER-NT) !
+?\		(MARKER-PAIRS) ,
+?\		(MARKER-STORE-PAIRS)
 ?\		DOES> DO-MARKER
 ?\ ;
 

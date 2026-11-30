@@ -334,6 +334,14 @@ add_test(
 	COMMAND ${CMAKE_COMMAND} -P
 					${CMAKE_CURRENT_SOURCE_DIR}/check_c89_core.cmake)
 
+add_test(
+	NAME sloth_marker
+	COMMAND
+		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
+		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
+		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th -P
+		${CMAKE_CURRENT_SOURCE_DIR}/check_marker_tests.cmake)
+
 if(SLOTH_BUILD_CPP)
 	add_executable(test_cpp_link tests/test_cpp_link.cpp)
 	target_include_directories(
