@@ -321,7 +321,8 @@ void
 test_headers(void) {
 	char name[] = "NEW-WORD";
 	CELL w = sloth_here(x);
-	sloth_header(x, (CELL)name, (CELL)strlen(name));
+	sloth_header(x, (CELL)(uCELL)name,
+	             (CELL)strlen(name));
 	TEST_ASSERT_EQUAL(
 	    sloth_aligned(w + 2 * sCELL + 2 * suCHAR
 	                  + strlen(name) * suCHAR),
@@ -347,12 +348,12 @@ test_headers(void) {
 void
 test_name_and_len(void) {
 	char name[] = "TEST-WORD";
-	CELL w = sloth_header(x, (CELL)name,
+	CELL w = sloth_header(x, (CELL)(uCELL)name,
 	                      (CELL)strlen(name));
 	TEST_ASSERT_EQUAL(strlen(name),
 	                  sloth_get_namelen(x, w));
 	TEST_ASSERT_EQUAL_MEMORY(
-	    name, (char*)sloth_get_name_addr(x, w),
+	    name, (char*)(uCELL)sloth_get_name_addr(x, w),
 	    sloth_get_namelen(x, w));
 }
 
@@ -739,7 +740,7 @@ test_throw_tier1_compile_only(void) {
 void
 test_throw_header_zero_length_name(void) {
 	CELL p = sloth_primitive(x, &sloth_create_name_);
-	sloth_push(x, (CELL) "TEST");
+	sloth_push(x, (CELL)(uCELL) "TEST");
 	sloth_push(x, 0);
 	TEST_ASSERT_EQUAL(SLOTH_ZERO_LENGTH_NAME,
 	                  sloth_catch(x, p));
@@ -1548,12 +1549,12 @@ do_test_move(X* x, CELL b, CELL a1, CELL a2, CELL u,
 	sloth_push(x, u);
 	sloth_move_(x);
 	TEST_ASSERT_EQUAL(0, x->sp);
-	TEST_ASSERT_EQUAL(v1,
-	                  *((BYTE_*)sloth_to_abs(x, b + 0)));
-	TEST_ASSERT_EQUAL(v2,
-	                  *((BYTE_*)sloth_to_abs(x, b + 1)));
-	TEST_ASSERT_EQUAL(v3,
-	                  *((BYTE_*)sloth_to_abs(x, b + 2)));
+	TEST_ASSERT_EQUAL(
+	    v1, *((BYTE_*)(uCELL)sloth_to_abs(x, b + 0)));
+	TEST_ASSERT_EQUAL(
+	    v2, *((BYTE_*)(uCELL)sloth_to_abs(x, b + 1)));
+	TEST_ASSERT_EQUAL(
+	    v3, *((BYTE_*)(uCELL)sloth_to_abs(x, b + 2)));
 }
 
 void
@@ -1611,18 +1612,20 @@ test_searching(void) {
 	CELL w, cstring;
 	size_t i;
 
-	w = sloth_header(x, (CELL)name, (CELL)strlen(name));
+	w = sloth_header(x, (CELL)(uCELL)name,
+	                 (CELL)strlen(name));
 	sloth_set_xt(x, w, 123);
 
 	TEST_ASSERT_TRUE(sloth__compare(
-	    x, (CELL)name, strlen(name), (CELL) "find-me",
-	    strlen("find-me")));
+	    x, (CELL)(uCELL)name, strlen(name),
+	    (CELL)(uCELL) "find-me", strlen("find-me")));
 	TEST_ASSERT_FALSE(sloth__compare(
-	    x, (CELL)name, strlen(name), (CELL) "other", 5));
+	    x, (CELL)(uCELL)name, strlen(name),
+	    (CELL)(uCELL) "other", 5));
 
 	TEST_ASSERT_EQUAL(
-	    w,
-	    sloth__search_word(x, (CELL)name, strlen(name)));
+	    w, sloth__search_word(x, (CELL)(uCELL)name,
+	                          strlen(name)));
 	TEST_ASSERT_EQUAL(w, sloth_find_word(x, name));
 
 	/* Test sloth_find_ (primitive) */
@@ -2007,7 +2010,7 @@ test_read_line(void) {
 	/* Test read at end of file */
 	TEST_ASSERT_EQUAL(SLOTH_F_OK,
 	                  sloth_f_seek(x, id, 3));
-	sloth_push(x, (CELL)buf);
+	sloth_push(x, (CELL)(uCELL)buf);
 	sloth_push(x, 16);
 	sloth_push(x, (CELL)id);
 
@@ -2022,7 +2025,7 @@ test_read_line(void) {
 	TEST_ASSERT_EQUAL(SLOTH_F_OK,
 	                  sloth_f_seek(x, id, 0));
 
-	sloth_push(x, (CELL)buf);
+	sloth_push(x, (CELL)(uCELL)buf);
 	sloth_push(x, 16);
 	sloth_push(x, (CELL)id);
 
@@ -2072,7 +2075,7 @@ test_refill_file(void) {
 	SlothFid id
 	    = test_open_temp("abc\ndefg", 8, "rb", path);
 
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 1024);
 
@@ -2296,7 +2299,7 @@ nested_include_interpret(X* x) {
 	interpret_calls++;
 	if (!nested_include_done) {
 		nested_include_done = 1;
-		sloth_push(x, (CELL)nested_include_name);
+		sloth_push(x, (CELL)(uCELL)nested_include_name);
 		sloth_push(x, (CELL)strlen(nested_include_name));
 		sloth_included_(x);
 	}
@@ -2310,8 +2313,9 @@ test_included_absolute_path(void) {
 	CELL ibuf, ipos, ilen, source, source_pos;
 
 	/* Set PATH_START and PATH_END variables */
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	TEST_ASSERT_EQUAL(
 	    0, write_temp_file(tmppath, "line one\nline two",
@@ -2329,7 +2333,7 @@ test_included_absolute_path(void) {
 	source = sloth_user_get(x, SLOTH_SOURCE_ID);
 	source_pos = sloth_user_get(x, SLOTH_SOURCE_POS);
 
-	sloth_push(x, (CELL)tmppath);
+	sloth_push(x, (CELL)(uCELL)tmppath);
 	sloth_push(x, strlen(tmppath));
 	sloth_included_(x);
 
@@ -2358,7 +2362,7 @@ test_included_absolute_path(void) {
 	    (CELL)strlen(tmppath),
 	    sloth_fetch(x, new_head + sCELL)); /* name len */
 	TEST_ASSERT_EQUAL_MEMORY(
-	    tmppath, (char*)(new_head + 2 * sCELL),
+	    tmppath, (char*)(uCELL)(new_head + 2 * sCELL),
 	    strlen(tmppath)); /* name */
 
 	remove(tmppath);
@@ -2370,11 +2374,12 @@ test_included_file_not_found(void) {
 	char missing[] = "sloth_test_no_such_file.4th";
 	CELL throw_prim;
 
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	throw_prim = sloth_primitive(x, &sloth_included_);
-	sloth_push(x, (CELL)missing);
+	sloth_push(x, (CELL)(uCELL)missing);
 	sloth_push(x, (CELL)strlen(missing));
 	sloth_push(x, throw_prim);
 	sloth_catch_(x);
@@ -2416,12 +2421,13 @@ test_included_relative_path(void) {
 	/* PATH_START/PATH_END to the directory containing */
 	/* our temp file */
 	memcpy(path, tmppath, dirlen);
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
 	sloth_user_set(x, SLOTH_PATH_END,
-	               (CELL)(path + dirlen));
+	               (CELL)(uCELL)(path + dirlen));
 
 	/* Push only the filename (no directory) */
-	sloth_push(x, (CELL)filename);
+	sloth_push(x, (CELL)(uCELL)filename);
 	sloth_push(x, (CELL)strlen(filename));
 	sloth_included_(x);
 
@@ -2462,8 +2468,9 @@ test_included_root_path(void) {
 	/* PATH_START/PATH_END point to an empty path so */
 	/* the first two strategies (absolute and */
 	/* relative-to-previous) both fail */
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	/* Put the temp file's directory into SLOTH_PATHS */
 	/* as the root */
@@ -2474,7 +2481,7 @@ test_included_root_path(void) {
 	               (CELL)dirlen);
 
 	/* Push only the filename (no directory) */
-	sloth_push(x, (CELL)filename);
+	sloth_push(x, (CELL)(uCELL)filename);
 	sloth_push(x, (CELL)strlen(filename));
 	sloth_included_(x);
 
@@ -2499,8 +2506,9 @@ test_included_and_refill(void) {
 	CELL ibuf, ipos, ilen, source, source_pos;
 
 	/* Set PATH_START and PATH_END variables */
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	TEST_ASSERT_EQUAL(
 	    0,
@@ -2522,7 +2530,7 @@ test_included_and_refill(void) {
 	source = sloth_user_get(x, SLOTH_SOURCE_ID);
 	source_pos = sloth_user_get(x, SLOTH_SOURCE_POS);
 
-	sloth_push(x, (CELL)tmppath);
+	sloth_push(x, (CELL)(uCELL)tmppath);
 	sloth_push(x, strlen(tmppath));
 	sloth_included_(x);
 
@@ -2551,7 +2559,7 @@ test_included_and_refill(void) {
 	    (CELL)strlen(tmppath),
 	    sloth_fetch(x, new_head + sCELL)); /* name len */
 	TEST_ASSERT_EQUAL_MEMORY(
-	    tmppath, (char*)(new_head + 2 * sCELL),
+	    tmppath, (char*)(uCELL)(new_head + 2 * sCELL),
 	    strlen(tmppath)); /* name */
 
 	remove(tmppath);
@@ -2575,14 +2583,15 @@ test_included_cwd_relative_path(void) {
 	                       "line one\nline two", 17));
 
 	path[0] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 	sloth_user_set(x, SLOTH_ROOT_PATH_LENGTH, 0);
 	sloth_user_set(x, SLOTH_INTERPRET,
 	               sloth_primitive(x, &noop_interpret));
 	interpret_calls = 0;
 
-	sloth_push(x, (CELL) "cwd_rel.4th");
+	sloth_push(x, (CELL)(uCELL) "cwd_rel.4th");
 	sloth_push(x, (CELL)strlen("cwd_rel.4th"));
 	sloth_included_(x);
 
@@ -2622,8 +2631,9 @@ test_included_relative_to_last_on_cwd(void) {
 	interpret_calls = 0;
 
 	path[0] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 	sloth_user_set(x, SLOTH_ROOT_PATH_LENGTH, 0);
 	sloth_user_set(
 	    x, SLOTH_INTERPRET,
@@ -2631,7 +2641,7 @@ test_included_relative_to_last_on_cwd(void) {
 
 	/* Relative to cwd so the first file sets */
 	/* PATH_START/END to sub/ */
-	sloth_push(x, (CELL) "sub/a.4th");
+	sloth_push(x, (CELL)(uCELL) "sub/a.4th");
 	sloth_push(x, (CELL)strlen("sub/a.4th"));
 	sloth_included_(x);
 
@@ -2680,8 +2690,9 @@ test_included_nested_from_root_path(void) {
 	interpret_calls = 0;
 
 	path[0] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	root = (char*)(x->u + SLOTH_PATHS);
 	dirlen = (int)strlen(dir);
@@ -2695,7 +2706,7 @@ test_included_nested_from_root_path(void) {
 	    x, SLOTH_INTERPRET,
 	    sloth_primitive(x, &nested_include_interpret));
 
-	sloth_push(x, (CELL) "a.4th");
+	sloth_push(x, (CELL)(uCELL) "a.4th");
 	sloth_push(x, (CELL)strlen("a.4th"));
 	sloth_included_(x);
 
@@ -2736,7 +2747,7 @@ test_included_with_set_root_path(void) {
 	               sloth_primitive(x, &noop_interpret));
 	interpret_calls = 0;
 
-	sloth_push(x, (CELL) "root_rel.4th");
+	sloth_push(x, (CELL)(uCELL) "root_rel.4th");
 	sloth_push(x, (CELL)strlen("root_rel.4th"));
 	sloth_included_(x);
 
@@ -2789,8 +2800,9 @@ test_open_included_file_root_does_not_update_path(
 	TEST_ASSERT_EQUAL(0, sloth_chdir(elsewhere));
 
 	path[0] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 
 	root = (char*)(x->u + SLOTH_PATHS);
 	dirlen = (int)strlen(dir);
@@ -2861,9 +2873,10 @@ test_open_included_file_root_keeps_nonempty_previous_path(
 	prevlen = (int)strlen(cwd);
 	memcpy(prev, cwd, prevlen);
 	prev[prevlen] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)prev);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)prev);
 	sloth_user_set(x, SLOTH_PATH_END,
-	               (CELL)(prev + prevlen));
+	               (CELL)(uCELL)(prev + prevlen));
 
 	saved_start = sloth_user_get(x, SLOTH_PATH_START);
 	saved_end = sloth_user_get(x, SLOTH_PATH_END);
@@ -2915,8 +2928,8 @@ test_set_root_path_places_paths(void) {
 	    path_start);
 	TEST_ASSERT_EQUAL((CELL)strlen(cwd),
 	                  path_end - path_start);
-	TEST_ASSERT_EQUAL_MEMORY(cwd, (char*)path_start,
-	                         strlen(cwd));
+	TEST_ASSERT_EQUAL_MEMORY(
+	    cwd, (char*)(uCELL)path_start, strlen(cwd));
 
 	sloth_rmdir(dir);
 }
@@ -2974,15 +2987,16 @@ test_included_read_only_file(void) {
 	TEST_ASSERT_EQUAL(0, make_file_read_only(filepath));
 
 	path[0] = 0;
-	sloth_user_set(x, SLOTH_PATH_START, (CELL)path);
-	sloth_user_set(x, SLOTH_PATH_END, (CELL)path);
+	sloth_user_set(x, SLOTH_PATH_START,
+	               (CELL)(uCELL)path);
+	sloth_user_set(x, SLOTH_PATH_END, (CELL)(uCELL)path);
 	sloth_user_set(x, SLOTH_ROOT_PATH_LENGTH, 0);
 	sloth_user_set(x, SLOTH_INTERPRET,
 	               sloth_primitive(x, &noop_interpret));
 	interpret_calls = 0;
 
 	throw_prim = sloth_primitive(x, &sloth_included_);
-	sloth_push(x, (CELL) "ro.4th");
+	sloth_push(x, (CELL)(uCELL) "ro.4th");
 	sloth_push(x, (CELL)strlen("ro.4th"));
 	sloth_push(x, throw_prim);
 	sloth_catch_(x);
@@ -3294,19 +3308,19 @@ test_facility_e_key_to_char_(void) {
 void
 test_source_(void) {
 	const char* ibuf = "TEST";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_ILEN, 4);
 	sloth_source_(x);
 	TEST_ASSERT_EQUAL(2, x->sp);
 	TEST_ASSERT_EQUAL(4, sloth_pop(x));
-	TEST_ASSERT_EQUAL((CELL)ibuf, sloth_pop(x));
+	TEST_ASSERT_EQUAL((CELL)(uCELL)ibuf, sloth_pop(x));
 }
 
 void
 test_word_(void) {
 	const char* ibuf = "Hello world";
 	CELL addr;
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
 	sloth_push(x, ' ');
@@ -3362,7 +3376,7 @@ void
 test_interpret_character_literals_interpret_mode(
     void) {
 	const char* ibuf = "'a' 'b'";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 7);
 	sloth_interpret_(x);
@@ -3375,7 +3389,7 @@ void
 test_interpret_character_literals_compile_mode(void) {
 	const char* ibuf = "'a' 'b'";
 	CELL here;
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 7);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3392,7 +3406,7 @@ void
 test_interpret_number_literals_interpret_mode(void) {
 	const char* ibuf = "1 0 37 -560";
 	sloth_user_set(x, SLOTH_BASE, 10);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
 	sloth_interpret_(x);
@@ -3403,7 +3417,7 @@ test_interpret_number_literals_interpret_mode(void) {
 	TEST_ASSERT_EQUAL(1, sloth_pop(x));
 
 	ibuf = "%1111 #15 $f";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 12);
 	sloth_interpret_(x);
@@ -3414,7 +3428,7 @@ test_interpret_number_literals_interpret_mode(void) {
 
 	if (CELL_BITS >= 32) {
 		ibuf = "$ffffffff $80000000 $bff00000";
-		sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+		sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 		sloth_user_set(x, SLOTH_IPOS, 0);
 		sloth_user_set(x, SLOTH_ILEN, 29);
 		sloth_interpret_(x);
@@ -3433,7 +3447,7 @@ test_interpret_number_literals_compile_mode(void) {
 	const char* ibuf = "1 0 37 -560";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3450,7 +3464,7 @@ test_interpret_number_literals_compile_mode(void) {
 	                  sloth_fetch(x, here + 7 * sCELL));
 
 	ibuf = "%1111 #15 $f";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 12);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3473,7 +3487,7 @@ test_interpret_number_literals_compile_mode(void) {
 static void
 assert_interpret_double(const char* ibuf, int len,
                         CELL low, CELL high) {
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, len);
 	sloth_interpret_(x);
@@ -3530,7 +3544,7 @@ test_interpret_double_literals_compile_mode(void) {
 	const char* ibuf = "3. #15.";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 7);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3558,7 +3572,7 @@ test_interpret_token_too_long_for_buffer(void) {
 	ibuf[199] = 0;
 
 	sloth_user_set(x, SLOTH_BASE, 10);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 199);
 
@@ -3584,7 +3598,7 @@ primitive2(X* x) {
 void
 test_interpret_(void) {
 	const char* ibuf = "11 PRIM1 13 PRIM2";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
 	sloth_code(x, "PRIM1",
@@ -3604,7 +3618,7 @@ test_interpret_compile_mode(void) {
 	const char* ibuf = "11 PRIM1 13 PRIM2";
 	CELL here;
 	sloth_user_set(x, SLOTH_BASE, 10);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3633,7 +3647,7 @@ void
 test_interpret_immediate_words_compile_mode(void) {
 	const char* ibuf = "11 PRIM1 13 PRIM2";
 	CELL here;
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
 	sloth_user_set(x, SLOTH_STATE, 1);
@@ -3665,7 +3679,7 @@ void
 test_colon_(void) {
 	const char* name = "TEST";
 	CELL here = sloth_here(x);
-	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
 	sloth_colon_(x);
@@ -3691,7 +3705,7 @@ test_colon_no_name_(void) {
 void
 test_semicolon_(void) {
 	const char* name = "TEST";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 11);
 	sloth_colon_(x);
@@ -3712,7 +3726,7 @@ test_recurse_(void) {
 void
 test_immediate_(void) {
 	char name[] = "IMM-WORD";
-	CELL w = sloth_header(x, (CELL)name,
+	CELL w = sloth_header(x, (CELL)(uCELL)name,
 	                      (CELL)strlen(name));
 	TEST_ASSERT_FALSE(
 	    sloth_has_flag(x, w, SLOTH_IMMEDIATE));
@@ -3733,7 +3747,7 @@ test_postpone_(void) {
 	const char* ibuf = ": TEST IMM-WORD ;";
 	const char* ibuf2 = ": TEST POSTPONE IMM-WORD ;";
 	const char* ibuf3 = "TEST";
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 17);
 	postpone_p1 = 0;
@@ -3763,7 +3777,7 @@ test_postpone_(void) {
 
 	/* Test that IMM-WORD is not executed when */
 	/* POSTPONEd */
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf2);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf2);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 26);
 	postpone_p1 = 0;
@@ -3772,7 +3786,7 @@ test_postpone_(void) {
 	TEST_ASSERT_EQUAL(0, postpone_p1);
 
 	/* Test that IMM-WORD was compiled when POSTPONEd */
-	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf3);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf3);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 4);
 	sloth_interpret_(x);
@@ -3793,7 +3807,7 @@ void
 test_create_(void) {
 	const char* name = "TEST";
 	CELL here, xt;
-	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 4);
 	sloth_code(x, "(RIP)", -2);
@@ -3815,7 +3829,7 @@ void
 test_do_does_(void) {
 	const char* name = "TEST";
 	CELL here, xt;
-	sloth_user_set(x, SLOTH_IBUF, (CELL)name);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)name);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 4);
 	sloth_code(x, "(RIP)", -2);
@@ -3852,7 +3866,7 @@ test_does_(void) {
 void
 test_evaluate_(void) {
 	const char* buf = "11 12 +";
-	sloth_push(x, (CELL)buf);
+	sloth_push(x, (CELL)(uCELL)buf);
 	sloth_push(x, 7);
 	sloth_code(x, "+", sloth_primitive(x, &sloth_plus_));
 	sloth_user_set(

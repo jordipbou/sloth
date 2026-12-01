@@ -14,8 +14,9 @@
 /* INCLUDED machinery in sloth.c. */
 
 static i32
-sloth_f_host_open_path(const char* path, const char* fam,
-                       int create, struct SlothFile* f) {
+sloth_f_host_open_path(const char* path,
+                       const char* fam, int create,
+                       struct SlothFile* f) {
 	FILE* fp;
 	if (create) {
 		fp = fopen(path, "wb");
@@ -37,8 +38,9 @@ sloth_f_host_open_path(const char* path, const char* fam,
 }
 
 i32
-sloth_f_host_open(const char* name, uCELL len, const char* fam,
-                  int create, struct SlothFile* f) {
+sloth_f_host_open(const char* name, uCELL len,
+                  const char* fam, int create,
+                  struct SlothFile* f) {
 	char buf[512];
 	if (len >= (uCELL)sizeof(buf)) return SLOTH_F_IO;
 	memcpy(buf, name, (size_t)len);
@@ -47,7 +49,8 @@ sloth_f_host_open(const char* name, uCELL len, const char* fam,
 }
 
 i32
-sloth_f_host_open_include(X* x, const char* name, uCELL len,
+sloth_f_host_open_include(X* x, const char* name,
+                          uCELL len,
                           struct SlothFile* f) {
 	i32 r;
 	CELL root_len;
@@ -58,10 +61,10 @@ sloth_f_host_open_include(X* x, const char* name, uCELL len,
 
 	/* Variables for working with path, initialized to */
 	/* reuse current path if possible. */
-	char* pathstart
-	    = (char*)sloth_user_get(x, SLOTH_PATH_START);
-	char* pathend
-	    = (char*)sloth_user_get(x, SLOTH_PATH_END);
+	char* pathstart = (char*)(uCELL)sloth_user_get(
+	    x, SLOTH_PATH_START);
+	char* pathend = (char*)(uCELL)sloth_user_get(
+	    x, SLOTH_PATH_END);
 
 	/* End of the continuous path region. Paths must */
 	/* fit between SLOTH_PATHS (or the current path */
@@ -72,8 +75,9 @@ sloth_f_host_open_include(X* x, const char* name, uCELL len,
 	/* in the path region. Tests and callers may use */
 	/* an external buffer (e.g. on the stack), which */
 	/* is left unchecked. */
-	int in_region = (CELL)pathend >= path_start_addr
-	                && (CELL)pathend < path_end;
+	int in_region
+	    = (CELL)(uCELL)pathend >= path_start_addr
+	      && (CELL)(uCELL)pathend < path_end;
 
 	r = SLOTH_F_NOTFOUND;
 
@@ -81,7 +85,8 @@ sloth_f_host_open_include(X* x, const char* name, uCELL len,
 	/* relative to current directory (as has been */
 	/* copied to the end of previous path). */
 	if (!in_region
-	    || (CELL)pathend + (CELL)len + 1 <= path_end) {
+	    || (CELL)(uCELL)pathend + (CELL)len + 1
+	           <= path_end) {
 		/* Copy pathname/filename to end of current path */
 		strncpy(pathend, name, (size_t)len);
 		*(pathend + len) = 0;
@@ -105,17 +110,15 @@ sloth_f_host_open_include(X* x, const char* name, uCELL len,
 			root_len
 			    = sloth_user_get(x, SLOTH_ROOT_PATH_LENGTH);
 			if (!in_region
-			    || (CELL)pathend + root_len + (CELL)len
-			               + 1
+			    || (CELL)(uCELL)pathend + root_len
+			               + (CELL)len + 1
 			           <= path_end) {
-				strncpy(pathend,
-				        (char*)(x->u + SLOTH_PATHS),
+				strncpy(pathend, (char*)(x->u + SLOTH_PATHS),
 				        (size_t)root_len);
-				strncpy(pathend + root_len, name,
-				        (size_t)len);
+				strncpy(pathend + root_len, name, (size_t)len);
 				*(pathend + root_len + len) = 0;
-				r = sloth_f_host_open_path(
-				    pathend, "rb", 0, f);
+				r = sloth_f_host_open_path(pathend, "rb", 0,
+				                           f);
 				/* Opening a file from the root path must */
 				/* not change pathstart or pathend as */
 				/* everytime a file is opened it can be */
@@ -137,8 +140,9 @@ sloth_f_host_open_include(X* x, const char* name, uCELL len,
 		}
 		/* ...and store for nested includes. */
 		sloth_user_set(x, SLOTH_PATH_START,
-		               (CELL)pathstart);
-		sloth_user_set(x, SLOTH_PATH_END, (CELL)pathend);
+		               (CELL)(uCELL)pathstart);
+		sloth_user_set(x, SLOTH_PATH_END,
+		               (CELL)(uCELL)pathend);
 	}
 
 	return r;
@@ -153,8 +157,8 @@ sloth_f_host_close(struct SlothFile* f) {
 }
 
 i32
-sloth_f_host_read(struct SlothFile* f, void* buf, uCELL n,
-                  uCELL* got) {
+sloth_f_host_read(struct SlothFile* f, void* buf,
+                  uCELL n, uCELL* got) {
 	FILE* fp = (FILE*)f->host;
 	size_t r;
 	if (!fp) return SLOTH_F_IO;
@@ -165,8 +169,9 @@ sloth_f_host_read(struct SlothFile* f, void* buf, uCELL n,
 }
 
 i32
-sloth_f_host_write(struct SlothFile* f, const void* buf,
-                   uCELL n, uCELL* put) {
+sloth_f_host_write(struct SlothFile* f,
+                   const void* buf, uCELL n,
+                   uCELL* put) {
 	FILE* fp = (FILE*)f->host;
 	size_t r;
 	if (!fp) return SLOTH_F_IO;
@@ -191,7 +196,8 @@ sloth_f_host_read_line(struct SlothFile* f, char* buf,
 }
 
 i32
-sloth_f_host_seek(struct SlothFile* f, sloth_off_t pos) {
+sloth_f_host_seek(struct SlothFile* f,
+                  sloth_off_t pos) {
 	FILE* fp = (FILE*)f->host;
 	if (!fp) return SLOTH_F_IO;
 	if (pos < 0) return SLOTH_F_BADPOS;
@@ -200,7 +206,8 @@ sloth_f_host_seek(struct SlothFile* f, sloth_off_t pos) {
 }
 
 i32
-sloth_f_host_tell(struct SlothFile* f, sloth_off_t* pos) {
+sloth_f_host_tell(struct SlothFile* f,
+                  sloth_off_t* pos) {
 	FILE* fp = (FILE*)f->host;
 	sloth_off_t p;
 	if (!fp) return SLOTH_F_IO;
@@ -211,7 +218,8 @@ sloth_f_host_tell(struct SlothFile* f, sloth_off_t* pos) {
 }
 
 i32
-sloth_f_host_size(struct SlothFile* f, sloth_off_t* size) {
+sloth_f_host_size(struct SlothFile* f,
+                  sloth_off_t* size) {
 	FILE* fp = (FILE*)f->host;
 	sloth_off_t pos, end;
 	if (!fp) return SLOTH_F_IO;
@@ -235,7 +243,8 @@ sloth_f_host_flush(struct SlothFile* f) {
 }
 
 i32
-sloth_f_host_resize(struct SlothFile* f, sloth_off_t size) {
+sloth_f_host_resize(struct SlothFile* f,
+                    sloth_off_t size) {
 	FILE* fp = (FILE*)f->host;
 	if (!fp) return SLOTH_F_IO;
 	if (fflush(fp) != 0) return SLOTH_F_IO;

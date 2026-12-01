@@ -7,8 +7,8 @@ Sources: `platforms/c/sloth.h` (state/API), `platforms/c/sloth.c` (VM), `4th/ans
 The whole VM is one `X` struct (`sloth.h`):
 
 ```c
-CELL d, dz;          /* dictionary base + size            */
-CELL u, uz;          /* user-area base + size             */
+uCELL d, dz;         /* dictionary base + size            */
+uCELL u, uz;         /* user-area base + size             */
 CELL ip;             /* instruction pointer (byte address) */
 CELL s[64], sp;      /* data stack                        */
 CELL r[64], rp;      /* return stack                      */
@@ -21,7 +21,7 @@ sloth_P *p;          /* { capacity, used, fn-pointer[] }  */
 struct SlothFile *files; /* per-VM open-file table        */
 ```
 
-`CELL` is `ptrdiff_t` (`uCELL` is `size_t`), so tokens/addresses are 64/32/16-bit depending on target (`sloth.h`). Defaults are 64 cells per stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, 1024)`: 512 primitive slots, a dictionary whose default is 512 KiB, 1 KiB user area (`sloth.c:2546`). `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 524288) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
+`CELL` is `ptrdiff_t` (`uCELL` is `size_t`), so tokens/addresses are 64/32/16-bit depending on target (`sloth.h`). The dictionary and user-area bases and sizes are `uCELL`, and `sloth_create` takes `size_t` sizes; a `CELL` address is converted to a pointer through `uCELL` so high addresses survive a 16-bit cell. Defaults are 64 cells per stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, 1024)`: 512 primitive slots, a dictionary whose default is 512 KiB, 1 KiB user area (`sloth.c:2546`). `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 524288) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
 
 Every primitive takes `X*`, so several VMs can coexist and run concurrently in one process; all mutable state belongs to an instance and no global mutable state is allowed (see `proj.sloth.org`, "Concurrent virtual machines"). The open-file table is per instance in `X.files` and is allocated on first use. `ip = -1` is the "not executing" sentinel (`sloth.c:2488-2492`).
 

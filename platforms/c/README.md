@@ -217,7 +217,7 @@ cmake -S platforms/c -B build -G "Ninja Multi-Config" \
 ```
 
 The value is compiled into `sloth_new()`. The C API `sloth_create(psize, dsize,
-usize)` still lets an embedder choose the size explicitly, and a project that
+usize)` (all sizes are `size_t`) still lets an embedder choose the size explicitly, and a project that
 adds Sloth as a CMake subproject can set the `SLOTH_DICTIONARY_SIZE` cache
 variable before `FetchContent_MakeAvailable`. Leave it unset to keep the 512 KiB
 default.

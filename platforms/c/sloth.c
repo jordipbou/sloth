@@ -171,11 +171,11 @@ sloth_f_pick(X* x, CELL a) {
 /* Transform from relative to absolute addresses. */
 CELL
 sloth_to_abs(X* x, CELL a) {
-	return (CELL)(x->d + a);
+	return (CELL)(x->d + (uCELL)a);
 }
 CELL
 sloth_to_rel(X* x, CELL a) {
-	return a - x->d;
+	return (CELL)((uCELL)a - x->d);
 }
 
 /* STORE/FETCH/CSTORE/cfetch work on absolute */
@@ -184,32 +184,32 @@ sloth_to_rel(X* x, CELL a) {
 void
 sloth_b_store(X* x, CELL a, BYTE_ v) {
 	(void)x;
-	*((BYTE_*)a) = v;
+	*((BYTE_*)(uCELL)a) = v;
 }
 BYTE_
 sloth_b_fetch(X* x, CELL a) {
 	(void)x;
-	return *((BYTE_*)a);
+	return *((BYTE_*)(uCELL)a);
 }
 void
 sloth_c_store(X* x, CELL a, uCHAR v) {
 	(void)x;
-	*((uCHAR*)a) = v;
+	*((uCHAR*)(uCELL)a) = v;
 }
 uCHAR
 sloth_c_fetch(X* x, CELL a) {
 	(void)x;
-	return *((uCHAR*)a);
+	return *((uCHAR*)(uCELL)a);
 }
 void
 sloth_store(X* x, CELL a, CELL v) {
 	(void)x;
-	*((CELL*)a) = v;
+	*((CELL*)(uCELL)a) = v;
 }
 CELL
 sloth_fetch(X* x, CELL a) {
 	(void)x;
-	return *((CELL*)a);
+	return *((CELL*)(uCELL)a);
 }
 
 #ifndef SLOTH_WITHOUT_FLOATING_POINT
@@ -217,32 +217,32 @@ sloth_fetch(X* x, CELL a) {
 void
 sloth_f_store(X* x, CELL a, FCELL v) {
 	(void)x;
-	*((FCELL*)a) = v;
+	*((FCELL*)(uCELL)a) = v;
 }
 FCELL
 sloth_f_fetch(X* x, CELL a) {
 	(void)x;
-	return *((FCELL*)a);
+	return *((FCELL*)(uCELL)a);
 }
 void
 sloth_s_f_store(X* x, CELL a, SFCELL v) {
 	(void)x;
-	*((SFCELL*)a) = v;
+	*((SFCELL*)(uCELL)a) = v;
 }
 SFCELL
 sloth_s_f_fetch(X* x, CELL a) {
 	(void)x;
-	return *((SFCELL*)a);
+	return *((SFCELL*)(uCELL)a);
 }
 void
 sloth_d_f_store(X* x, CELL a, DFCELL v) {
 	(void)x;
-	*((DFCELL*)a) = v;
+	*((DFCELL*)(uCELL)a) = v;
 }
 DFCELL
 sloth_d_f_fetch(X* x, CELL a) {
 	(void)x;
-	return *((DFCELL*)a);
+	return *((DFCELL*)(uCELL)a);
 }
 
 #endif
@@ -259,11 +259,11 @@ sloth_get(X* x, CELL a) {
 }
 void
 sloth_user_set(X* x, CELL a, CELL v) {
-	sloth_store(x, x->u + a, v);
+	sloth_store(x, (CELL)(x->u + (uCELL)a), v);
 }
 CELL
 sloth_user_get(X* x, CELL a) {
-	return sloth_fetch(x, x->u + a);
+	return sloth_fetch(x, (CELL)(x->u + (uCELL)a));
 }
 
 /* Working with the HERE pointer */
@@ -340,8 +340,9 @@ sloth_chars_(X* x) { /* Does nothing */
 void
 sloth_unused_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
-	sloth_push(x,
-	           x->d + x->dz - sloth_get(x, SLOTH_HERE));
+	sloth_push(
+	    x, (CELL)(x->d + x->dz
+	              - (uCELL)sloth_get(x, SLOTH_HERE)));
 }
 
 /* -- Basic compilation ---------------------------- */
@@ -621,9 +622,9 @@ sloth_throw(X* x, CELL e) {
 		CELL ilen = *((CELL*)(x->u + 22 * sCELL));
 		if (ibuf && ipos <= ilen) {
 			printf("BUFFER: <%.*s>\n", (int)ilen,
-			       (char*)ibuf);
+			       (char*)(uCELL)ibuf);
 			printf("TOKEN: <%.*s>\n", (int)(ilen - ipos),
-			       (char*)(ibuf + ipos));
+			       (char*)(uCELL)(ibuf + ipos));
 		}
 		printf("Exception: " SLOTH_CELL_FMT "\n",
 		       SLOTH_CELL_ARG(e));
@@ -879,7 +880,7 @@ sloth__search_word(X* x, CELL n, int l) {
 
 CELL
 sloth_find_word(X* x, const char* name) {
-	return sloth__search_word(x, (CELL)name,
+	return sloth__search_word(x, (CELL)(uCELL)name,
 	                          strlen(name));
 }
 
@@ -1170,7 +1171,7 @@ sloth_read_line_(X* x) {
 	char buf[1024];
 	SlothFid id = (SlothFid)sloth_pop(x);
 	int u1 = (int)sloth_pop(x);
-	char* caddr = (char*)sloth_pop(x);
+	char* caddr = (char*)(uCELL)sloth_pop(x);
 	uCELL u2;
 	i32 r;
 	/* Read at most u1 characters */
@@ -1300,7 +1301,8 @@ sloth_restore_input_(X* x) {
 			             (sloth_off_t)sloth_user_get(
 			                 x, SLOTH_SOURCE_POS));
 			sloth_f_read_line(
-			    x, sid, (char*)sloth_user_get(x, SLOTH_IBUF),
+			    x, sid,
+			    (char*)(uCELL)sloth_user_get(x, SLOTH_IBUF),
 			    1024, &len);
 		}
 	}
@@ -1337,7 +1339,7 @@ sloth__add_to_included_files_list(X* x, const char* a,
 	            sloth_user_get(x, SLOTH_INCLUDED_FILES));
 	sloth_user_set(x, SLOTH_INCLUDED_FILES, here);
 	sloth_comma(x, l);
-	memcpy((char*)sloth_here(x), a, l);
+	memcpy((char*)(uCELL)sloth_here(x), a, l);
 	sloth_allot(x, l);
 	sloth_align_(x);
 }
@@ -1353,7 +1355,7 @@ sloth__interpret_stream(X* x, SlothFid f) {
 	CELL e, linenumber = 0;
 	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)f);
 
-	sloth_user_set(x, SLOTH_IBUF, (CELL)linebuf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)linebuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 1024);
 
@@ -1363,8 +1365,9 @@ sloth__interpret_stream(X* x, SlothFid f) {
 		e = sloth_catch(
 		    x, sloth_user_get(x, SLOTH_INTERPRET));
 		if (e != 0) {
-			printf("File: %s\n", (char*)sloth_user_get(
-			                         x, SLOTH_PATH_START));
+			printf("File: %s\n",
+			       (char*)(uCELL)sloth_user_get(
+			           x, SLOTH_PATH_START));
 			printf("Line (" SLOTH_CELL_FMT "): %s\n",
 			       SLOTH_CELL_ARG(linenumber), linebuf);
 			sloth_throw(x, e);
@@ -1378,7 +1381,7 @@ sloth_included_(X* x) {
 	SlothFid f;
 	i32 r;
 	size_t l = (size_t)sloth_pop(x);
-	char* a = (char*)sloth_pop(x);
+	char* a = (char*)(uCELL)sloth_pop(x);
 	sloth__save_input_and_path(x);
 
 	r = sloth_f_include(x, a, (uCELL)l, &f);
@@ -1629,7 +1632,7 @@ sloth_interpret_(X* x) {
 	       < sloth_user_get(x, SLOTH_ILEN)) {
 		sloth_push(x, 32);
 		sloth_word_(x);
-		tok = (char*)(TOS(x) + suCHAR);
+		tok = (char*)(uCELL)(TOS(x) + suCHAR);
 		tlen = sloth_c_fetch(x, TOS(x));
 		if (tlen == 0) {
 			sloth_pop(x);
@@ -2334,7 +2337,7 @@ sloth_to_float_(X* x) {
 	if (!sloth__check_data_stack(x, 2, 1)) return;
 	if (!sloth__check_float_stack(x, 0, 1)) return;
 	tlen = (int)sloth_pop(x);
-	tok = (char*)sloth_pop(x);
+	tok = (char*)(uCELL)sloth_pop(x);
 	/* >FLOAT does not allow trailing spaces (although */
 	/* strtod does). But, at the same time, a string */
 	/* of blanks must be considered as a special case */
@@ -2550,7 +2553,7 @@ sloth_f_dot_s_(X* x) {
 void
 sloth_self_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
-	sloth_push(x, (CELL)x);
+	sloth_push(x, (CELL)(uCELL)x);
 }
 void
 sloth_dict_(X* x) {
@@ -2572,7 +2575,8 @@ sloth_primitive(X* x, F f) {
 
 CELL
 sloth_code(X* x, const char* name, CELL xt) {
-	CELL w = sloth_header(x, (CELL)name, strlen(name));
+	CELL w = sloth_header(x, (CELL)(uCELL)name,
+	                      strlen(name));
 	sloth_set_xt(x, w, xt);
 	return xt;
 }
@@ -2580,12 +2584,13 @@ sloth_code(X* x, const char* name, CELL xt) {
 void
 sloth_user_variable(X* x, const char* name, CELL d,
                     CELL v) {
-	CELL w = sloth_header(x, (CELL)name, strlen(name));
+	CELL w = sloth_header(x, (CELL)(uCELL)name,
+	                      strlen(name));
 	sloth_set_xt(x, w, sloth_here(x));
 	sloth_literal(x, (CELL)(x->u + d));
 	sloth_compile(
 	    x, sloth_get_xt(x, sloth_find_word(x, "EXIT")));
-	sloth_store(x, x->u + d, v);
+	sloth_store(x, (CELL)(x->u + (uCELL)d), v);
 }
 
 /* -- Bootstrapping -------------------------------- */
@@ -3030,7 +3035,8 @@ sloth_bootstrap(X* x) {
 /* -- Context initialization and destruction ------- */
 
 void
-sloth__init(X* x, CELL d, CELL dz, CELL u, CELL uz) {
+sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
+            uCELL uz) {
 	x->sp = 0;
 	x->rp = 0;
 #ifndef SLOTH_WITHOUT_FLOATING_POINT
@@ -3076,16 +3082,17 @@ sloth__init(X* x, CELL d, CELL dz, CELL u, CELL uz) {
 }
 
 X*
-sloth_create(int psize, int dsize, int usize) {
+sloth_create(size_t psize, size_t dsize,
+             size_t usize) {
 	X* x;
 
 	x = (X*)malloc(sizeof(X));
 	x->p = (sloth_P*)malloc(sizeof(sloth_P));
 	x->p->p = (F*)malloc(sizeof(F) * psize);
 	x->p->last = 0;
-	x->p->pz = psize;
-	x->d = (CELL)calloc(1, dsize);
-	x->u = (CELL)calloc(1, usize);
+	x->p->pz = (CELL)psize;
+	x->d = (uCELL)calloc(1, dsize);
+	x->u = (uCELL)calloc(1, usize);
 
 	sloth__init(x, x->d, dsize, x->u, usize);
 
@@ -3095,7 +3102,11 @@ sloth_create(int psize, int dsize, int usize) {
 /* Set by CMake's SLOTH_DICTIONARY_SIZE option; see */
 /* platforms/c/README.md. */
 #ifndef SLOTH_DICTIONARY_SIZE
+#if INT_MAX > 32767
 #define SLOTH_DICTIONARY_SIZE 524288
+#else
+#define SLOTH_DICTIONARY_SIZE 32768
+#endif
 #endif
 
 X*
@@ -3193,8 +3204,8 @@ sloth_set_root_path(X* x, const char* s) {
 
 	/* Total space reserved to store paths between */
 	/* SLOTH_PATHS and SLOTH_INCLUDED_FILES. */
-	cap = (CELL)(x->u + SLOTH_INCLUDED_FILES)
-	      - (CELL)(x->u + SLOTH_PATHS);
+	cap = (CELL)((x->u + SLOTH_INCLUDED_FILES)
+	             - (x->u + SLOTH_PATHS));
 
 #ifdef SLOTH_DESKTOP
 #ifdef WINDOWS
@@ -3235,7 +3246,8 @@ sloth_set_root_path(X* x, const char* s) {
 		sloth_user_set(x, SLOTH_PATH_END,
 		               x->u + SLOTH_PATHS + l + 5
 		                   + cwd_len);
-		memcpy((char*)sloth_user_get(x, SLOTH_PATH_START),
+		memcpy((char*)(uCELL)sloth_user_get(
+		           x, SLOTH_PATH_START),
 		       buffer, cwd_len);
 		free(buffer);
 	} else {
@@ -3252,7 +3264,7 @@ sloth_include(X* x, const char* f) {
 		sloth_set_root_path(x, 0);
 	}
 
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)(uCELL)f);
 	sloth_push(x, strlen(f));
 	e = sloth_catch(
 	    x,
@@ -3270,7 +3282,7 @@ sloth_include(X* x, const char* f) {
 
 void
 sloth_evaluate(X* x, const char* s) {
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, (CELL)strlen(s));
 	sloth_evaluate_(x);
 }
@@ -3280,7 +3292,7 @@ sloth_evaluate(X* x, const char* s) {
 void
 sloth_repl(X* x) {
 	char buf[125];
-	sloth_user_set(x, SLOTH_IBUF, (CELL)buf);
+	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)buf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 80);
 	sloth_eval(

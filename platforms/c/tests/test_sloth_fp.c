@@ -977,7 +977,7 @@ test_f_a_cos_h_(void) {
 void
 test_to_float_integer(void) {
 	const char* s = "42";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 2);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(-1,
@@ -989,7 +989,7 @@ test_to_float_integer(void) {
 void
 test_to_float_decimal(void) {
 	const char* s = "3.14";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(-1, sloth_pop(x));
@@ -1000,7 +1000,7 @@ test_to_float_decimal(void) {
 void
 test_to_float_exponent(void) {
 	const char* s = "1E3";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(-1, sloth_pop(x));
@@ -1011,7 +1011,7 @@ test_to_float_exponent(void) {
 void
 test_to_float_negative(void) {
 	const char* s = "-2.5";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(-1, sloth_pop(x));
@@ -1023,7 +1023,7 @@ void
 test_to_float_blanks_are_zero(void) {
 	/* A string of blanks represents 0E per ANS */
 	const char* s = "   ";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(-1, sloth_pop(x));
@@ -1035,7 +1035,7 @@ void
 test_to_float_trailing_space_fails(void) {
 	/* Trailing space must fail */
 	const char* s = "1.0 ";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 4);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
@@ -1045,7 +1045,7 @@ test_to_float_trailing_space_fails(void) {
 void
 test_to_float_invalid_fails(void) {
 	const char* s = "abc";
-	sloth_push(x, (CELL)s);
+	sloth_push(x, (CELL)(uCELL)s);
 	sloth_push(x, 3);
 	sloth_to_float_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
@@ -1057,7 +1057,7 @@ test_to_float_invalid_fails(void) {
 void
 test_represent_positive(void) {
 	char buf[32] = {0};
-	CELL flag, sign, n, addr = (CELL)buf;
+	CELL flag, sign, n, addr = (CELL)(uCELL)buf;
 	sloth_f_push(x, 1.5);
 	sloth_push(x, addr);
 	sloth_push(x, 6); /* 6 significant digits */
@@ -1069,9 +1069,7 @@ test_represent_positive(void) {
 	TEST_ASSERT_EQUAL(-1, flag); /* valid number */
 	TEST_ASSERT_EQUAL(0, sign); /* positive */
 	/* decimal point after first digit: 1.5e0 -> n=1 */
-	TEST_ASSERT_EQUAL(
-	    1,
-	    n);
+	TEST_ASSERT_EQUAL(1, n);
 	TEST_ASSERT_EQUAL('1', buf[0]);
 	TEST_ASSERT_EQUAL('5', buf[1]);
 }
@@ -1079,7 +1077,7 @@ test_represent_positive(void) {
 void
 test_represent_negative(void) {
 	char buf[32] = {0};
-	CELL flag, sign, n, addr = (CELL)buf;
+	CELL flag, sign, n, addr = (CELL)(uCELL)buf;
 	sloth_f_push(x, -1.5);
 	sloth_push(x, addr);
 	sloth_push(x, 6);
@@ -1095,7 +1093,7 @@ test_represent_negative(void) {
 void
 test_represent_large_exponent(void) {
 	char buf[32] = {0};
-	CELL flag, sign, n, addr = (CELL)buf;
+	CELL flag, sign, n, addr = (CELL)(uCELL)buf;
 	sloth_f_push(x, 1000.0);
 	sloth_push(x, addr);
 	sloth_push(x, 4);
@@ -1106,9 +1104,7 @@ test_represent_large_exponent(void) {
 	TEST_ASSERT_EQUAL(-1, flag);
 	TEST_ASSERT_EQUAL(0, sign);
 	/* 1000 -> digits "1000", decimal after position 4 */
-	TEST_ASSERT_EQUAL(
-	    4,
-	    n);
+	TEST_ASSERT_EQUAL(4, n);
 }
 
 /* -- Float stack exceptions ----------------------- */
@@ -1208,7 +1204,7 @@ void
 test_represent_underflow(void) {
 	char buf[32] = {0};
 	CELL p = sloth_primitive(x, &sloth_represent_);
-	sloth_push(x, (CELL)buf);
+	sloth_push(x, (CELL)(uCELL)buf);
 	sloth_push(x, 4);
 	TEST_ASSERT_EQUAL(SLOTH_FLOAT_STACK_UNDERFLOW,
 	                  sloth_catch(x, p));

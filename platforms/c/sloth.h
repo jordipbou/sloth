@@ -290,8 +290,8 @@ struct SlothFile;
 /* file-scope or global mutable state (see */
 /* proj.sloth.org, "Concurrent virtual machines"). */
 typedef struct sloth_VM {
-	CELL d, dz; /* Dict base address, dict size */
-	CELL u, uz; /* User area base address and size */
+	uCELL d, dz; /* Dict base address, dict size */
+	uCELL u, uz; /* User area base address and size */
 	CELL ip;
 
 	CELL s[SLOTH_STACK_SIZE], sp;
@@ -1059,9 +1059,10 @@ sloth_bootstrap(X* x);
 /* -- Context initialization and destruction ------- */
 
 void
-sloth__init(X* x, CELL d, CELL dz, CELL u, CELL uz);
+sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
+            uCELL uz);
 X*
-sloth_create(int psize, int dsize, int usize);
+sloth_create(size_t psize, size_t dsize, size_t usize);
 X*
 sloth_new(void);
 void

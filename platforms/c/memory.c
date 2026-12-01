@@ -6,9 +6,9 @@ void
 sloth_allocate_(X* x) {
 	void* ptr;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	ptr = malloc(sloth_pop(x));
+	ptr = malloc((uCELL)sloth_pop(x));
 	if (ptr) {
-		sloth_push(x, (CELL)ptr);
+		sloth_push(x, (CELL)(uCELL)ptr);
 		sloth_push(x, 0);
 	} else {
 		sloth_push(x, 0);
@@ -19,7 +19,7 @@ sloth_allocate_(X* x) {
 void
 sloth_free_(X* x) {
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	free((void*)sloth_pop(x));
+	free((void*)(uCELL)sloth_pop(x));
 	sloth_push(x, 0);
 }
 
@@ -29,13 +29,13 @@ sloth_resize_(X* x) {
 	void *addr, *ptr;
 	if (!sloth__check_data_stack(x, 2, 1)) return;
 	u = sloth_pop(x);
-	addr = (void*)sloth_pop(x);
-	ptr = realloc(addr, u);
+	addr = (void*)(uCELL)sloth_pop(x);
+	ptr = realloc(addr, (uCELL)u);
 	if (ptr) {
-		sloth_push(x, (CELL)ptr);
+		sloth_push(x, (CELL)(uCELL)ptr);
 		sloth_push(x, 0);
 	} else {
-		sloth_push(x, (CELL)addr);
+		sloth_push(x, (CELL)(uCELL)addr);
 		sloth_push(x, -61);
 	}
 }
@@ -47,7 +47,7 @@ sloth_b_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL) * ((BYTE_*)a));
+	sloth_push(x, (CELL) * ((BYTE_*)(uCELL)a));
 }
 void
 sloth_b_store_(X* x) {
@@ -56,7 +56,7 @@ sloth_b_store_(X* x) {
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
 	v = (BYTE_)sloth_pop(x);
-	*((BYTE_*)a) = v;
+	*((BYTE_*)(uCELL)a) = v;
 }
 
 void
@@ -64,7 +64,7 @@ sloth_w_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL) * ((i16*)a));
+	sloth_push(x, (CELL) * ((i16*)(uCELL)a));
 }
 void
 sloth_w_store_(X* x) {
@@ -73,7 +73,7 @@ sloth_w_store_(X* x) {
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
 	v = (i16)sloth_pop(x);
-	*((i16*)a) = v;
+	*((i16*)(uCELL)a) = v;
 }
 
 void
@@ -81,7 +81,7 @@ sloth_l_fetch_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	sloth_push(x, (CELL) * ((i32*)a));
+	sloth_push(x, (CELL) * ((i32*)(uCELL)a));
 }
 void
 sloth_l_store_(X* x) {
@@ -90,7 +90,7 @@ sloth_l_store_(X* x) {
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
 	v = (i32)sloth_pop(x);
-	*((i32*)a) = v;
+	*((i32*)(uCELL)a) = v;
 }
 
 void
@@ -99,7 +99,7 @@ sloth_x_fetch_(X* x) {
 	uCELL v;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	a = sloth_pop(x);
-	memcpy(&v, (void*)a, sizeof(v));
+	memcpy(&v, (void*)(uCELL)a, sizeof(v));
 	sloth_push(x, (CELL)v);
 }
 void
@@ -109,7 +109,7 @@ sloth_x_store_(X* x) {
 	if (!sloth__check_data_stack(x, 2, 0)) return;
 	a = sloth_pop(x);
 	v = (uCELL)sloth_pop(x);
-	memcpy((void*)a, &v, sizeof(v));
+	memcpy((void*)(uCELL)a, &v, sizeof(v));
 }
 
 /* == Bootstrapping ================================ */
