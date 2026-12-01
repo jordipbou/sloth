@@ -273,6 +273,12 @@ typedef double DFCELL;
 #define SLOTH_FLOAT_STACK_SIZE 64
 #endif
 
+/* Maximum source line length.  The include buffer is */
+/* allocated with two extra bytes for READ-LINE. */
+#ifndef SLOTH_LINE_BUFFER_SIZE
+#define SLOTH_LINE_BUFFER_SIZE 1024
+#endif
+
 /* -- Virtual Machine context definition ----------- */
 
 struct sloth_VM;

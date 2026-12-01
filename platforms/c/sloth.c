@@ -1168,7 +1168,6 @@ sloth_file_position_(X* x) {
 
 void
 sloth_read_line_(X* x) {
-	char buf[1024];
 	SlothFid id = (SlothFid)sloth_pop(x);
 	int u1 = (int)sloth_pop(x);
 	char* caddr = (char*)(uCELL)sloth_pop(x);
@@ -1180,21 +1179,18 @@ sloth_read_line_(X* x) {
 		sloth_push(x, -1);
 		sloth_push(x, 0);
 	} else {
-		if (u1 > (int)sizeof(buf) - 1) {
-			u1 = (int)sizeof(buf) - 1;
-		}
-		r = sloth_f_read_line(x, id, buf, (uCELL)u1, &u2);
+		r = sloth_f_read_line(x, id, caddr, (uCELL)u1,
+		                      &u2);
 		if (r == SLOTH_F_OK) {
 			/* Detect CR/LF to substract it from counted */
 			/* chars */
 			if (u2 > 0
-			    && (buf[u2 - 1] == 10
-			        || buf[u2 - 1] == 13)) {
+			    && (caddr[u2 - 1] == 10
+			        || caddr[u2 - 1] == 13)) {
 				u2--;
 			}
 			/* In case of CRLF, substract one again */
-			if (u2 > 0 && buf[u2 - 1] == 10) u2--;
-			memcpy(caddr, buf, (size_t)u2);
+			if (u2 > 0 && caddr[u2 - 1] == 10) u2--;
 			/* Ensure that we add the 0 at the end */
 			caddr[u2] = 0;
 			sloth_push(x, (CELL)u2);
@@ -1252,7 +1248,7 @@ sloth_refill_(X* x) {
 		/* buffer of _included_ will be used and its */
 		/* size is known and fixed. */
 		sloth_push(x, sloth_user_get(x, SLOTH_IBUF));
-		sloth_push(x, 1024);
+		sloth_push(x, SLOTH_LINE_BUFFER_SIZE);
 		sloth_push(x, source_id);
 		sloth_read_line_(x);
 
@@ -1303,7 +1299,7 @@ sloth_restore_input_(X* x) {
 			sloth_f_read_line(
 			    x, sid,
 			    (char*)(uCELL)sloth_user_get(x, SLOTH_IBUF),
-			    1024, &len);
+			    SLOTH_LINE_BUFFER_SIZE, &len);
 		}
 	}
 	sloth_push(x, 0);
@@ -1351,13 +1347,14 @@ sloth__add_to_included_files_list(X* x, const char* a,
 /* the file layer, interpreted and closed. */
 void
 sloth__interpret_stream(X* x, SlothFid f) {
-	char linebuf[1024];
+	char linebuf[SLOTH_LINE_BUFFER_SIZE + 2];
 	CELL e, linenumber = 0;
 	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)f);
 
 	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)linebuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
-	sloth_user_set(x, SLOTH_ILEN, 1024);
+	sloth_user_set(x, SLOTH_ILEN,
+	               SLOTH_LINE_BUFFER_SIZE);
 
 	do {
 		sloth_refill_(x);

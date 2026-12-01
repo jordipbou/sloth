@@ -2003,7 +2003,7 @@ test_reposition_file_high_cell_rejected(void) {
 
 void
 test_read_line(void) {
-	char buf[16];
+	char buf[18];
 	char path[MAX_PATH];
 	SlothFid id = test_open_temp("abc", 3, "rb", path);
 
@@ -2070,14 +2070,15 @@ test_refill(void) {
 
 void
 test_refill_file(void) {
-	char ibuf[1024];
+	char ibuf[SLOTH_LINE_BUFFER_SIZE + 2];
 	char path[MAX_PATH];
 	SlothFid id
 	    = test_open_temp("abc\ndefg", 8, "rb", path);
 
 	sloth_user_set(x, SLOTH_IBUF, (CELL)(uCELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
-	sloth_user_set(x, SLOTH_ILEN, 1024);
+	sloth_user_set(x, SLOTH_ILEN,
+	               SLOTH_LINE_BUFFER_SIZE);
 
 	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)id);
 

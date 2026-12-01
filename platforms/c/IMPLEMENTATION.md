@@ -170,6 +170,8 @@ Source state is `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`. `SOURCE-
 
 `INCLUDED` saves input and path state, opens the file through the file layer, interprets it line by line through `REFILL`, prints file and line on an exception, then rethrows; `EVALUATE` saves/restores `IBUF`, `>IN`, `ILEN`, `SOURCE-ID` around a `CATCH`. The cwd/root path search lives in the host backend (`file_host.c`).
 
+`sloth__interpret_stream` keeps its source line in a `SLOTH_LINE_BUFFER_SIZE + 2` bytes buffer on the C stack, one per active include, so nested `INCLUDED` works without sharing state and without growing `X`; the macro defaults to 1024 and the 16-bit build uses 192. `READ-LINE` reads directly into the caller's buffer, which the standard requires to be at least `u1+2` bytes.
+
 `sloth_run` chooses: if stdin is not a TTY, interpret stdin line by line; otherwise run the Forth `QUIT` word (`sloth.c:2691-2715`). `QUIT` (`ans.4th:1426`) empties the return stack, sets `SOURCE-ID` to 0, and loops `REFILL` / `['] INTERPRET CATCH`, printing `OK`, `Compiling`, or the exception number.
 
 `EMIT`, `KEY`, `KEY?`, `EKEY` and `EKEY?` go through the `SlothInput`/`SlothOutput` hooks in `sloth.h`. The defaults are `getch` and `printf`; the desktop executable installs a CPNBI input adapter (`repl.c`). `EMIT?` asks the output hook, and CPNBI EOF is mapped to the return key so `ACCEPT` and `QUIT` terminate.
