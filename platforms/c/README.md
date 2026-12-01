@@ -174,9 +174,11 @@ Options are passed as `-D<flag>=ON` during configuration:
 | Option                          | Description                    |
 | ------------------------------- | ------------------------------ |
 | `SLOTH_WITHOUT_FLOATING_POINT`  | Disable floating point support |
-| `SLOTH_WITHOUT_FILE_WORD_SET`   | Disable the FILE word set      |
 | `SLOTH_WITHOUT_MEMORY_WORD_SET` | Disable the MEMORY word set    |
 | `SLOTH_BUILD_CPP`               | Build the C++ targets          |
+| `SLOTH_NO_HOST_FILES`           | No host files; Rom image only  |
+| `SLOTH_ROM_FILES`               | Files embedded in the Rom image (`name=path;...`) |
+| `SLOTH_ROM_TESTS`               | Embed the test scripts in the image |
 
 Example:
 
@@ -184,6 +186,17 @@ Example:
 cmake -S platforms/c -B build -G "Ninja Multi-Config" \
     -DSLOTH_WITHOUT_FLOATING_POINT=ON
 ```
+
+### Rom configuration
+
+The `Rom` configuration embeds the files listed in `SLOTH_ROM_FILES` in the
+executable. `INCLUDED`/`REQUIRE` and the FILE word set resolve names from the
+image first; a name that is not in the image still opens from the host. The
+`Debug` and `Release` configurations compile no image. With
+`-DSLOTH_NO_HOST_FILES=ON` the host backend is removed, so the image is the
+only file source; that configuration needs an image, and
+`-DSLOTH_ROM_TESTS=ON` also embeds the self-checking test scripts so CTest can
+run them without host files.
 
 ### C++ build
 
@@ -219,7 +232,7 @@ cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-`ctest` registers `sloth_unit`, `sloth_unit_fp`, `sloth_forth` and `c89_core`. `sloth_forth` runs `sloth --test` (the Forth 2012 suite and the floating point suite) and checks the reported failures against a baseline: `1` for the default build (the `-0.4999E FROUND` difference) and `0` without the floating point word set. The interactive Core ACCEPT test is run with a non-TTY stdin by `platforms/c/check_forth_tests.cmake`, so its `KEY` returns the return key and the test passes without touching the console. The baseline checker is `platforms/c/check_forth_tests.cmake`. `c89_core` fails if a C99 header or fixed-width type appears in `platforms/c`.
+`ctest` registers `sloth_unit`, `sloth_unit_fp`, `sloth_forth`, `c89_core`, `sloth_marker` (the MARKER cases) and `sloth_rom` (the image backend cases, only run in the `Rom` configuration). `sloth_forth` runs `sloth --test` (the Forth 2012 suite and the floating point suite) and checks the reported failures against a baseline: `1` for the default build (the `-0.4999E FROUND` difference) and `0` without the floating point word set. The interactive Core ACCEPT test is run with a non-TTY stdin by `platforms/c/check_forth_tests.cmake`, so its `KEY` returns the return key and the test passes without touching the console. The baseline checker is `platforms/c/check_forth_tests.cmake`. `c89_core` fails if a C99 header or fixed-width type appears in `platforms/c`.
 
 With `-DSLOTH_BUILD_CPP=ON`, CTest also registers `cpp_link` (a C++ translation unit that includes the public headers and links the C library) and `sloth_cpp_forth` (the Forth suite on the C++ build of the sources).
 

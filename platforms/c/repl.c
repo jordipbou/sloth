@@ -1,7 +1,5 @@
 #include "sloth.h"
-#ifndef SLOTH_WITHOUT_FILE_WORD_SET
 #include "file.h"
-#endif
 #ifndef SLOTH_WITHOUT_MEMORY_WORD_SET
 #include "memory.h"
 #endif
@@ -61,9 +59,7 @@ main(int argc, char** argv) {
 #ifndef SLOTH_WITHOUT_FACILITY_WORD_SET
 	sloth_bootstrap_facility_word_set(x);
 #endif
-#ifndef SLOTH_WITHOUT_FILE_WORD_SET
 	sloth_bootstrap_file_word_set(x);
-#endif
 #ifndef SLOTH_WITHOUT_MEMORY_WORD_SET
 	sloth_bootstrap_memory_word_set(x);
 #endif

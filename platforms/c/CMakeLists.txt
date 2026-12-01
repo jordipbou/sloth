@@ -21,6 +21,16 @@ enable_testing()
 
 option(SLOTH_BUILD_CPP
 			 "Build the C++ compatibility targets" OFF)
+
+# Do not open host files at runtime: the Rom image is the
+# only file source. Needs an image (SLOTH_ROM_FILES).
+option(SLOTH_NO_HOST_FILES
+			 "Disable the host file backend" OFF)
+
+# Embed the self-checking test scripts in the image, so the
+# Rom-only configuration can run them without host files.
+option(SLOTH_ROM_TESTS
+			 "Embed the test scripts in the image" OFF)
 if(SLOTH_BUILD_CPP)
 	enable_language(CXX)
 endif()
@@ -130,6 +140,16 @@ set(SLOTH_ROM_FILES_DEFAULT
 set(SLOTH_ROM_FILES "${SLOTH_ROM_FILES_DEFAULT}"
 		CACHE STRING "Files embedded in the Rom configuration (name=path;...)")
 
+if(SLOTH_ROM_TESTS)
+	list(APPEND SLOTH_ROM_FILES
+		"rom_files.4th=${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_files.4th"
+		"marker.4th=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th")
+endif()
+if(SLOTH_NO_HOST_FILES AND NOT SLOTH_ROM_FILES)
+	message(FATAL_ERROR
+		"SLOTH_NO_HOST_FILES needs an embedded image")
+endif()
+
 set(SLOTH_ROM_C ${CMAKE_CURRENT_BINARY_DIR}/sloth_rom.c)
 set(SLOTH_ROM_MANIFEST
 		${CMAKE_CURRENT_BINARY_DIR}/sloth-rom-manifest.txt)
@@ -181,8 +201,12 @@ set(SLOTH_DICTIONARY_SIZE
 add_compile_definitions(
 	SLOTH_DICTIONARY_SIZE=${SLOTH_DICTIONARY_SIZE})
 
-add_library(sloth_lib STATIC sloth.c sloth_file.c
-														file_host.c)
+add_library(sloth_lib STATIC sloth.c sloth_file.c)
+if(SLOTH_NO_HOST_FILES)
+	target_sources(sloth_lib PRIVATE file_none.c)
+else()
+	target_sources(sloth_lib PRIVATE file_host.c)
+endif()
 # The image is generated for every configuration but only
 # compiled in Rom: the generated file and file_rom.c are
 # empty without SLOTH_ROM_IMAGE, so Debug and Release carry
@@ -206,22 +230,20 @@ if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 		sloth_lib PRIVATE SLOTH_WITHOUT_FLOATING_POINT)
 endif()
 
-# The optional FILE word set
+# The FILE word set (host filesystem or Rom image)
 
-if(NOT DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	add_library(sloth_file_word_set STATIC file.c)
-	target_include_directories(
-		sloth_file_word_set
-		PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>
-					 $<INSTALL_INTERFACE:>)
-	set_target_properties(
-		sloth_file_word_set
-		PROPERTIES C_STANDARD 90
-							 C_STANDARD_REQUIRED OFF
-							 C_EXTENSIONS OFF)
+add_library(sloth_file_word_set STATIC file.c)
+target_include_directories(
+	sloth_file_word_set
+	PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>
+				 $<INSTALL_INTERFACE:>)
+set_target_properties(
+	sloth_file_word_set
+	PROPERTIES C_STANDARD 90
+						 C_STANDARD_REQUIRED OFF
+						 C_EXTENSIONS OFF)
 
-	target_link_libraries(sloth_lib sloth_file_word_set)
-endif()
+target_link_libraries(sloth_lib sloth_file_word_set)
 
 if(NOT DEFINED SLOTH_WITHOUT_MEMORY_WORD_SET)
 	add_library(sloth_memory_word_set STATIC memory.c)
@@ -316,11 +338,6 @@ if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 		sloth PRIVATE SLOTH_WITHOUT_FLOATING_POINT)
 endif()
 
-if(DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	target_compile_definitions(
-		sloth PRIVATE SLOTH_WITHOUT_FILE_WORD_SET)
-endif()
-
 if(DEFINED SLOTH_WITHOUT_MEMORY_WORD_SET)
 	target_compile_definitions(
 		sloth PRIVATE SLOTH_WITHOUT_MEMORY_WORD_SET)
@@ -347,11 +364,6 @@ if(DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
 		test_sloth PRIVATE SLOTH_WITHOUT_FACILITY_WORD_SET)
 endif()
 
-if(DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	target_compile_definitions(
-		test_sloth PRIVATE SLOTH_WITHOUT_FILE_WORD_SET)
-endif()
-
 if(NOT DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	add_executable(test_sloth_fp tests/test_sloth_fp.c
 															 sloth.c)
@@ -371,9 +383,7 @@ sloth_strict_c(sloth_lib)
 if(NOT DEFINED SLOTH_WITHOUT_MEMORY_WORD_SET)
 	sloth_strict_c(sloth_memory_word_set)
 endif()
-if(NOT DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	sloth_strict_c(sloth_file_word_set)
-endif()
+sloth_strict_c(sloth_file_word_set)
 if(NOT DEFINED SLOTH_WITHOUT_FACILITY_WORD_SET)
 	sloth_strict_c(sloth_facility_word_set)
 endif()
@@ -384,10 +394,26 @@ endif()
 # Forth suite runs next to the executable so relative paths
 # resolve in every config.
 
-add_test(NAME sloth_unit COMMAND test_sloth)
+# The unit tests use host temporary files, so they only
+# run when the host backend is available.
+if(NOT SLOTH_NO_HOST_FILES)
+	add_test(NAME sloth_unit COMMAND test_sloth)
 
-if(NOT DEFINED SLOTH_WITHOUT_FLOATING_POINT)
-	add_test(NAME sloth_unit_fp COMMAND test_sloth_fp)
+	if(NOT DEFINED SLOTH_WITHOUT_FLOATING_POINT)
+		add_test(NAME sloth_unit_fp COMMAND test_sloth_fp)
+	endif()
+endif()
+
+# With no host files the self-checking scripts must be
+# loaded from the image, so their names are passed as-is.
+if(SLOTH_NO_HOST_FILES)
+	set(SLOTH_MARKER_TESTFILE marker.4th)
+	set(SLOTH_ROM_TESTFILE rom_files.4th)
+else()
+	set(SLOTH_MARKER_TESTFILE
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th)
+	set(SLOTH_ROM_TESTFILE
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_files.4th)
 endif()
 
 # The Forth suite writes binary data, so it is checked by a
@@ -400,13 +426,15 @@ else()
 	set(SLOTH_FORTH_BASELINE 1)
 endif()
 
-add_test(
-	NAME sloth_forth
-	COMMAND
-		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
-		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
-		-DBASELINE=${SLOTH_FORTH_BASELINE} -P
-		${CMAKE_CURRENT_SOURCE_DIR}/check_forth_tests.cmake)
+if(NOT SLOTH_NO_HOST_FILES)
+	add_test(
+		NAME sloth_forth
+		COMMAND
+			${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
+			-DWORKDIR=$<TARGET_FILE_DIR:sloth>
+			-DBASELINE=${SLOTH_FORTH_BASELINE} -P
+			${CMAKE_CURRENT_SOURCE_DIR}/check_forth_tests.cmake)
+endif()
 
 add_test(
 	NAME c89_core
@@ -418,7 +446,7 @@ add_test(
 	COMMAND
 		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
-		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th
+		-DTESTFILE=${SLOTH_MARKER_TESTFILE}
 		-DSENTINEL=MARKER-TEST-DONE
 		-DOUT=sloth-marker-tests.out -P
 		${CMAKE_CURRENT_SOURCE_DIR}/check_script_tests.cmake)
@@ -428,7 +456,7 @@ add_test(
 	COMMAND
 		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
-		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_files.4th
+		-DTESTFILE=${SLOTH_ROM_TESTFILE}
 		-DSENTINEL=ROM-TEST-DONE
 		-DOUT=sloth-rom-tests.out
 		-DRUN=$<IF:$<CONFIG:Rom>,1,0> -P

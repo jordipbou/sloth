@@ -23,9 +23,7 @@
 #ifndef SLOTH_WITHOUT_FACILITY_WORD_SET
 #include "facility.h"
 #endif
-#ifndef SLOTH_WITHOUT_FILE_WORD_SET
 #include "file.h"
-#endif
 #include "sloth_file.h"
 #include "unity.h"
 
@@ -1888,7 +1886,6 @@ test_file_position(void) {
 	remove(path);
 }
 
-#ifndef SLOTH_WITHOUT_FILE_WORD_SET
 void
 test_file_size(void) {
 	char path[MAX_PATH];
@@ -1971,7 +1968,6 @@ test_reposition_file_high_cell_rejected(void) {
 	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
 	remove(path);
 }
-#endif
 
 void
 test_read_line(void) {
@@ -3936,14 +3932,12 @@ main(void) {
 	/* Source code preprocessing, interpreting & */
 	/* auditing commands */
 	RUN_TEST(test_file_position);
-#ifndef SLOTH_WITHOUT_FILE_WORD_SET
 	RUN_TEST(test_file_size);
 	RUN_TEST(test_reposition_file);
 	RUN_TEST(test_resize_file);
 	if (CELL_BITS >= 64) {
 		RUN_TEST(test_reposition_file_high_cell_rejected);
 	}
-#endif
 	RUN_TEST(test_read_line);
 	RUN_TEST(test_refill);
 	RUN_TEST(test_refill_file);

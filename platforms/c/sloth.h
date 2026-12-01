@@ -765,12 +765,10 @@ sloth__ud_to_off(uCELL hi, uCELL lo, sloth_off_t* out);
 void
 sloth__push_off(X* x, sloth_off_t v, CELL ior);
 
-#ifndef SLOTH_NO_FILES
 void
 sloth_file_position_(X* x);
 void
 sloth_read_line_(X* x);
-#endif
 
 /* TODO Refill could be implemented in ans.4th. */
 /* As I have created the api functions READ-LINE */
@@ -790,7 +788,6 @@ sloth_save_input_(X* x);
 void
 sloth_restore_input_(X* x);
 
-#ifndef SLOTH_NO_FILES
 void
 sloth__save_input_and_path(X* x);
 void
@@ -816,7 +813,6 @@ sloth__add_to_included_files_list(X* x, const char* a,
 /* previous opened file. */
 void
 sloth_included_(X* x);
-#endif
 
 /* -- Defining words ------------------------------- */
 

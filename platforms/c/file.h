@@ -5,14 +5,6 @@
 
 #include <errno.h>
 
-#if defined(WINDOWS)
-#include <io.h>
-#define F_OK   0
-#define access _access
-#else
-#include <unistd.h>
-#endif
-
 #ifdef __cplusplus
 extern "C" {
 #endif

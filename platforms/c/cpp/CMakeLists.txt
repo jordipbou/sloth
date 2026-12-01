@@ -1,11 +1,15 @@
 set(sloth_cpp_sources ${CMAKE_SOURCE_DIR}/sloth.c
 											${CMAKE_SOURCE_DIR}/sloth_file.c
-											${CMAKE_SOURCE_DIR}/file_host.c
 											${CMAKE_SOURCE_DIR}/repl.c)
-
-if(NOT DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	list(APPEND sloth_cpp_sources ${CMAKE_SOURCE_DIR}/file.c)
+if(SLOTH_NO_HOST_FILES)
+	list(APPEND sloth_cpp_sources
+			 ${CMAKE_SOURCE_DIR}/file_none.c)
+else()
+	list(APPEND sloth_cpp_sources
+			 ${CMAKE_SOURCE_DIR}/file_host.c)
 endif()
+
+list(APPEND sloth_cpp_sources ${CMAKE_SOURCE_DIR}/file.c)
 if(NOT DEFINED SLOTH_WITHOUT_MEMORY_WORD_SET)
 	list(APPEND sloth_cpp_sources
 			 ${CMAKE_SOURCE_DIR}/memory.c)
@@ -28,10 +32,6 @@ target_compile_definitions(
 if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	target_compile_definitions(
 		sloth_cpp PRIVATE SLOTH_WITHOUT_FLOATING_POINT)
-endif()
-if(DEFINED SLOTH_WITHOUT_FILE_WORD_SET)
-	target_compile_definitions(
-		sloth_cpp PRIVATE SLOTH_WITHOUT_FILE_WORD_SET)
 endif()
 if(DEFINED SLOTH_WITHOUT_MEMORY_WORD_SET)
 	target_compile_definitions(

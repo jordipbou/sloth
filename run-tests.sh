@@ -24,6 +24,13 @@ echo "== C (Rom) =="
 cmake --build build --config Rom || fail=1
 ctest --test-dir build -C Rom --output-on-failure || fail=1
 
+echo "== C (Rom, no host files) =="
+cmake -S platforms/c -B build-romonly -G "Ninja Multi-Config" \
+	-DSLOTH_NO_HOST_FILES=ON -DSLOTH_ROM_TESTS=ON || fail=1
+cmake --build build-romonly --config Rom || fail=1
+ctest --test-dir build-romonly -C Rom --output-on-failure \
+	|| fail=1
+
 echo "== C++ =="
 cmake -S platforms/c -B build-cpp -G "Ninja Multi-Config" -DSLOTH_BUILD_CPP=ON || fail=1
 cmake --build build-cpp --config Debug || fail=1

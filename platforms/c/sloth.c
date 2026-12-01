@@ -1,7 +1,7 @@
 #include "sloth.h"
 #include "sloth_file.h"
 
-#if defined(SLOTH_DESKTOP) && !defined(SLOTH_NO_FILES)
+#ifdef SLOTH_DESKTOP
 int
 sloth_stdin_is_tty(void);
 #endif
@@ -996,9 +996,7 @@ static int
 sloth__default_key_value(X* x) {
 	(void)x;
 #ifdef SLOTH_DESKTOP
-#ifndef SLOTH_NO_FILES
 	if (!sloth_stdin_is_tty()) return SLOTH_RETURN_KEY;
-#endif
 	return getch();
 #else
 	return SLOTH_RETURN_KEY;
@@ -1154,7 +1152,6 @@ sloth__push_off(X* x, sloth_off_t v, CELL ior) {
 	sloth_push(x, ior);
 }
 
-#ifndef SLOTH_NO_FILES
 void
 sloth_file_position_(X* x) {
 	SlothFid id = (SlothFid)sloth_pop(x);
@@ -1211,7 +1208,6 @@ sloth_read_line_(X* x) {
 		}
 	}
 }
-#endif
 
 /* TODO Refill could be implemented in ans.4th. As I */
 /* have created the api functions READ-LINE and */
@@ -1235,7 +1231,6 @@ sloth_refill_(X* x) {
 		sloth_user_set(x, SLOTH_IPOS, 0);
 		sloth_push(x, -1);
 		break;
-#ifndef SLOTH_NO_FILES
 	default:
 		if (sloth_f_is_seekable((SlothFid)source_id)) {
 			sloth_off_t pos;
@@ -1272,7 +1267,6 @@ sloth_refill_(X* x) {
 			sloth_push(x, 0);
 		}
 		break;
-#endif
 	}
 }
 
@@ -1297,7 +1291,6 @@ sloth_restore_input_(X* x) {
 	sloth_user_set(x, SLOTH_IBUF, sloth_pop(x));
 	sloth_user_set(x, SLOTH_SOURCE_ID, sloth_pop(x));
 	sloth_user_set(x, SLOTH_SOURCE_POS, sloth_pop(x));
-#ifndef SLOTH_NO_FILES
 	{
 		SlothFid sid
 		    = (SlothFid)sloth_user_get(x, SLOTH_SOURCE_ID);
@@ -1312,11 +1305,9 @@ sloth_restore_input_(X* x) {
 			    1024, &len);
 		}
 	}
-#endif
 	sloth_push(x, 0);
 }
 
-#ifndef SLOTH_NO_FILES
 void
 sloth__save_input_and_path(X* x) {
 	int i;
@@ -1425,7 +1416,6 @@ sloth_interpret_stdin(X* x) {
 		sloth__interpret_stream(x, f);
 	}
 }
-#endif
 
 /* -- Defining words ------------------------------- */
 
@@ -2745,7 +2735,6 @@ sloth_bootstrap_kernel(X* x) {
 	sloth_code(
 	    x, "RESTORE-INPUT",
 	    sloth_primitive(x, &sloth_restore_input_));
-#ifndef SLOTH_NO_FILES
 	sloth_code(
 	    x, "FILE-POSITION",
 	    sloth_primitive(x, &sloth_file_position_));
@@ -2753,7 +2742,6 @@ sloth_bootstrap_kernel(X* x) {
 	           sloth_primitive(x, &sloth_read_line_));
 	sloth_code(x, "INCLUDED",
 	           sloth_primitive(x, &sloth_included_));
-#endif
 
 	/* Finding words */
 
@@ -3290,7 +3278,7 @@ sloth_repl(X* x) {
 
 void
 sloth_run(X* x) {
-#if defined(SLOTH_DESKTOP) && !defined(SLOTH_NO_FILES)
+#ifdef SLOTH_DESKTOP
 	if (!sloth_stdin_is_tty()) {
 		sloth_interpret_stdin(x);
 		return;
