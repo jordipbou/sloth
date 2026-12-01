@@ -1156,7 +1156,7 @@ void
 sloth_file_position_(X* x) {
 	SlothFid id = (SlothFid)sloth_pop(x);
 	sloth_off_t pos;
-	if (sloth_f_tell(id, &pos) != SLOTH_F_OK) {
+	if (sloth_f_tell(x, id, &pos) != SLOTH_F_OK) {
 		sloth__push_off(x, 0, -65);
 	} else {
 		sloth__push_off(x, pos, 0);
@@ -1180,7 +1180,7 @@ sloth_read_line_(X* x) {
 		if (u1 > (int)sizeof(buf) - 1) {
 			u1 = (int)sizeof(buf) - 1;
 		}
-		r = sloth_f_read_line(id, buf, (uCELL)u1, &u2);
+		r = sloth_f_read_line(x, id, buf, (uCELL)u1, &u2);
 		if (r == SLOTH_F_OK) {
 			/* Detect CR/LF to substract it from counted */
 			/* chars */
@@ -1232,15 +1232,13 @@ sloth_refill_(X* x) {
 		sloth_push(x, -1);
 		break;
 	default:
-		if (sloth_f_is_seekable((SlothFid)source_id)) {
+		if (sloth_f_is_seekable(x, (SlothFid)source_id)) {
 			sloth_off_t pos;
 			/* File position is stored to go back to it */
 			/* when exiting of nesting includes */
-			if (sloth_f_tell((SlothFid)source_id,
-			                 &pos)
+			if (sloth_f_tell(x, (SlothFid)source_id, &pos)
 			    == SLOTH_F_OK) {
-				sloth_user_set(x, SLOTH_SOURCE_POS,
-				               (CELL)pos);
+				sloth_user_set(x, SLOTH_SOURCE_POS, (CELL)pos);
 			}
 		} else {
 			sloth_user_set(x, SLOTH_SOURCE_POS, 0);
@@ -1294,14 +1292,13 @@ sloth_restore_input_(X* x) {
 	{
 		SlothFid sid
 		    = (SlothFid)sloth_user_get(x, SLOTH_SOURCE_ID);
-		if (sloth_f_is_seekable(sid)) {
+		if (sloth_f_is_seekable(x, sid)) {
 			uCELL len;
-			sloth_f_seek(
-			    sid, (sloth_off_t)sloth_user_get(
-			             x, SLOTH_SOURCE_POS));
+			sloth_f_seek(x, sid,
+			             (sloth_off_t)sloth_user_get(
+			                 x, SLOTH_SOURCE_POS));
 			sloth_f_read_line(
-			    sid,
-			    (char*)sloth_user_get(x, SLOTH_IBUF),
+			    x, sid, (char*)sloth_user_get(x, SLOTH_IBUF),
 			    1024, &len);
 		}
 	}
@@ -1388,7 +1385,7 @@ sloth_included_(X* x) {
 
 		sloth__interpret_stream(x, f);
 
-		sloth_f_close(f);
+		sloth_f_close(x, f);
 	}
 
 	sloth__restore_input_and_path(x);
@@ -1412,7 +1409,7 @@ sloth_stdin_is_tty(void) {
 void
 sloth_interpret_stdin(X* x) {
 	SlothFid f;
-	if (sloth_f_stdin(&f) == SLOTH_F_OK) {
+	if (sloth_f_stdin(x, &f) == SLOTH_F_OK) {
 		sloth__interpret_stream(x, f);
 	}
 }
@@ -3028,6 +3025,7 @@ sloth__init(X* x, CELL d, CELL dz, CELL u, CELL uz) {
 	x->fp = 0;
 #endif
 	x->ip = -1;
+	x->files = 0;
 	x->d = d;
 	x->dz = dz;
 	x->u = u;
@@ -3096,6 +3094,7 @@ sloth_new(void) {
 
 void
 sloth_free(X* x) {
+	sloth_f_free_all(x);
 	free((void*)x->u);
 	free((void*)x->d);
 	free(x->p->p);

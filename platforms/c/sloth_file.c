@@ -2,28 +2,37 @@
 
 #define SLOTH_MAX_OPEN_FILES 8
 
-static struct SlothFile sloth_f_files[SLOTH_MAX_OPEN_FILES];
-
+/* The table is per VM (x->files) and is allocated on */
+/* the first use, so a VM that never opens a file pays */
+/* only the pointer in X. */
 static struct SlothFile*
-sloth_f_get(SlothFid id) {
+sloth_f_get(X* x, SlothFid id) {
+	if (!x->files) return 0;
 	if (id <= 0 || id > SLOTH_MAX_OPEN_FILES) return 0;
-	if (!sloth_f_files[id - 1].used) return 0;
-	return &sloth_f_files[id - 1];
+	if (!x->files[id - 1].used) return 0;
+	return &x->files[id - 1];
 }
 
 static i32
-sloth_f_alloc(struct SlothFile** f, SlothFid* id) {
+sloth_f_alloc(X* x, struct SlothFile** f,
+              SlothFid* id) {
 	int i;
+	if (!x->files) {
+		x->files = (struct SlothFile*)calloc(
+		    SLOTH_MAX_OPEN_FILES,
+		    sizeof(struct SlothFile));
+		if (!x->files) return SLOTH_F_IO;
+	}
 	for (i = 0; i < SLOTH_MAX_OPEN_FILES; i++) {
-		if (!sloth_f_files[i].used) {
-			sloth_f_files[i].used = 1;
-			sloth_f_files[i].backend = 0;
-			sloth_f_files[i].seekable = 0;
-			sloth_f_files[i].mode = 0;
-			sloth_f_files[i].host = 0;
-			sloth_f_files[i].pos = 0;
-			sloth_f_files[i].entry = 0;
-			*f = &sloth_f_files[i];
+		if (!x->files[i].used) {
+			x->files[i].used = 1;
+			x->files[i].backend = 0;
+			x->files[i].seekable = 0;
+			x->files[i].mode = 0;
+			x->files[i].host = 0;
+			x->files[i].pos = 0;
+			x->files[i].entry = 0;
+			*f = &x->files[i];
 			*id = i + 1;
 			return SLOTH_F_OK;
 		}
@@ -32,10 +41,11 @@ sloth_f_alloc(struct SlothFile** f, SlothFid* id) {
 }
 
 i32
-sloth_f_open(const char* name, uCELL len, const char* fam,
-             int create, SlothFid* id) {
+sloth_f_open(X* x, const char* name, uCELL len,
+             const char* fam, int create,
+             SlothFid* id) {
 	struct SlothFile* f;
-	i32 r = sloth_f_alloc(&f, id);
+	i32 r = sloth_f_alloc(x, &f, id);
 	if (r != SLOTH_F_OK) return r;
 #ifdef SLOTH_ROM_IMAGE
 	r = sloth_f_rom_open(name, len, fam, create, f);
@@ -61,7 +71,7 @@ i32
 sloth_f_include(X* x, const char* name, uCELL len,
                 SlothFid* id) {
 	struct SlothFile* f;
-	i32 r = sloth_f_alloc(&f, id);
+	i32 r = sloth_f_alloc(x, &f, id);
 	if (r != SLOTH_F_OK) return r;
 #ifdef SLOTH_ROM_IMAGE
 	r = sloth_f_rom_open(name, len, "rb", 0, f);
@@ -84,9 +94,9 @@ sloth_f_include(X* x, const char* name, uCELL len,
 }
 
 i32
-sloth_f_stdin(SlothFid* id) {
+sloth_f_stdin(X* x, SlothFid* id) {
 	struct SlothFile* f;
-	i32 r = sloth_f_alloc(&f, id);
+	i32 r = sloth_f_alloc(x, &f, id);
 	if (r != SLOTH_F_OK) return r;
 	r = sloth_f_host_stdin(f);
 	if (r != SLOTH_F_OK) {
@@ -98,14 +108,14 @@ sloth_f_stdin(SlothFid* id) {
 }
 
 int
-sloth_f_is_seekable(SlothFid id) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_is_seekable(X* x, SlothFid id) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	return f != 0 && f->seekable;
 }
 
 i32
-sloth_f_close(SlothFid id) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_close(X* x, SlothFid id) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	i32 r;
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
@@ -126,8 +136,9 @@ sloth_f_close(SlothFid id) {
 }
 
 i32
-sloth_f_read(SlothFid id, void* buf, uCELL n, uCELL* got) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_read(X* x, SlothFid id, void* buf, uCELL n,
+             uCELL* got) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -143,9 +154,9 @@ sloth_f_read(SlothFid id, void* buf, uCELL n, uCELL* got) {
 }
 
 i32
-sloth_f_write(SlothFid id, const void* buf, uCELL n,
-              uCELL* put) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_write(X* x, SlothFid id, const void* buf,
+              uCELL n, uCELL* put) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -161,9 +172,9 @@ sloth_f_write(SlothFid id, const void* buf, uCELL n,
 }
 
 i32
-sloth_f_read_line(SlothFid id, char* buf, uCELL max,
-                  uCELL* len) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_read_line(X* x, SlothFid id, char* buf,
+                  uCELL max, uCELL* len) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -179,8 +190,8 @@ sloth_f_read_line(SlothFid id, char* buf, uCELL max,
 }
 
 i32
-sloth_f_seek(SlothFid id, sloth_off_t pos) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_seek(X* x, SlothFid id, sloth_off_t pos) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -196,8 +207,8 @@ sloth_f_seek(SlothFid id, sloth_off_t pos) {
 }
 
 i32
-sloth_f_tell(SlothFid id, sloth_off_t* pos) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_tell(X* x, SlothFid id, sloth_off_t* pos) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -213,8 +224,8 @@ sloth_f_tell(SlothFid id, sloth_off_t* pos) {
 }
 
 i32
-sloth_f_size(SlothFid id, sloth_off_t* size) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_size(X* x, SlothFid id, sloth_off_t* size) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -230,8 +241,8 @@ sloth_f_size(SlothFid id, sloth_off_t* size) {
 }
 
 i32
-sloth_f_flush(SlothFid id) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_flush(X* x, SlothFid id) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -247,8 +258,8 @@ sloth_f_flush(SlothFid id) {
 }
 
 i32
-sloth_f_resize(SlothFid id, sloth_off_t size) {
-	struct SlothFile* f = sloth_f_get(id);
+sloth_f_resize(X* x, SlothFid id, sloth_off_t size) {
+	struct SlothFile* f = sloth_f_get(x, id);
 	if (!f) return SLOTH_F_IO;
 	switch (f->backend) {
 	case SLOTH_F_BACKEND_HOST:
@@ -263,6 +274,17 @@ sloth_f_resize(SlothFid id, sloth_off_t size) {
 	}
 }
 
+void
+sloth_f_free_all(X* x) {
+	int i;
+	if (!x->files) return;
+	for (i = 0; i < SLOTH_MAX_OPEN_FILES; i++) {
+		if (x->files[i].used) sloth_f_close(x, i + 1);
+	}
+	free(x->files);
+	x->files = 0;
+}
+
 i32
 sloth_f_remove(const char* name, uCELL len) {
 #ifdef SLOTH_ROM_IMAGE
@@ -275,8 +297,8 @@ sloth_f_remove(const char* name, uCELL len) {
 }
 
 i32
-sloth_f_rename(const char* from, uCELL fl, const char* to,
-               uCELL tl) {
+sloth_f_rename(const char* from, uCELL fl,
+               const char* to, uCELL tl) {
 #ifdef SLOTH_ROM_IMAGE
 	{
 		i32 r = sloth_f_rom_rename(from, fl, to, tl);

@@ -60,7 +60,7 @@ sloth_create_file_(X* x) {
 	fam = (char*)sloth_pop(x);
 	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	r = sloth_f_open(caddr, len, fam, 1, &id);
+	r = sloth_f_open(x, caddr, len, fam, 1, &id);
 	if (r == SLOTH_F_OK) {
 		sloth_push(x, (CELL)id);
 		sloth_push(x, 0);
@@ -81,7 +81,7 @@ sloth_open_file_(X* x) {
 	fam = (char*)sloth_pop(x);
 	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	r = sloth_f_open(caddr, len, fam, 0, &id);
+	r = sloth_f_open(x, caddr, len, fam, 0, &id);
 	if (r == SLOTH_F_OK) {
 		sloth_push(x, (CELL)id);
 		sloth_push(x, 0);
@@ -95,7 +95,7 @@ void
 sloth_close_file_(X* x) {
 	i32 r;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	r = sloth_f_close((SlothFid)sloth_pop(x));
+	r = sloth_f_close(x, (SlothFid)sloth_pop(x));
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -62);
 }
 
@@ -106,7 +106,7 @@ sloth_file_size_(X* x) {
 	i32 r;
 	if (!sloth__check_data_stack(x, 1, 3)) return;
 	id = (SlothFid)sloth_pop(x);
-	r = sloth_f_size(id, &size);
+	r = sloth_f_size(x, id, &size);
 	if (r == SLOTH_F_OK) {
 		sloth__push_off(x, size, 0);
 	} else {
@@ -128,7 +128,7 @@ sloth_reposition_file_(X* x) {
 		sloth_push(x, -36);
 		return;
 	}
-	r = sloth_f_seek(id, offset);
+	r = sloth_f_seek(x, id, offset);
 	if (r == SLOTH_F_OK) {
 		sloth_push(x, 0);
 	} else if (r == SLOTH_F_BADPOS) {
@@ -142,7 +142,7 @@ void
 sloth_flush_file_(X* x) {
 	i32 r;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	r = sloth_f_flush((SlothFid)sloth_pop(x));
+	r = sloth_f_flush(x, (SlothFid)sloth_pop(x));
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -68);
 }
 
@@ -160,7 +160,7 @@ sloth_resize_file_(X* x) {
 		sloth_push(x, -74);
 		return;
 	}
-	r = sloth_f_resize(id, size);
+	r = sloth_f_resize(x, id, size);
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -74);
 }
 
@@ -226,7 +226,7 @@ sloth_read_file_(X* x) {
 	u1 = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
 	got = 0;
-	r = sloth_f_read(id, caddr, u1, &got);
+	r = sloth_f_read(x, id, caddr, u1, &got);
 	sloth_push(x, (CELL)got);
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -70);
 }
@@ -244,9 +244,9 @@ sloth_write_line_(X* x) {
 	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
 	put = 0;
-	r = sloth_f_write(id, caddr, len, &put);
+	r = sloth_f_write(x, id, caddr, len, &put);
 	if (r == SLOTH_F_OK) {
-		r = sloth_f_write(id, "\n", 1, &put);
+		r = sloth_f_write(x, id, "\n", 1, &put);
 	}
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -76);
 }
@@ -262,7 +262,7 @@ sloth_write_file_(X* x) {
 	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
 	put = 0;
-	r = sloth_f_write(id, caddr, len, &put);
+	r = sloth_f_write(x, id, caddr, len, &put);
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -75);
 }
 

@@ -10,6 +10,7 @@ It’s built on the idea that **Forth itself** — simple, extensible, and close
 - **Simple VM:** Dual-stack, linear memory, sign-tagged token threading virtual machine that can be understood by one programmer.
 - **Minimal native implementation:** Only the VM and bootstrap are native; everything above them is Forth, shared by every platform.  
 - **Embeddable:** Can be used as a scripting language and is designed to allow easy interoperation between host and Forth.
+- **Concurrent VM instances:** several independent VMs can coexist and run concurrently in one process, with all per-VM state held in the instance.
 - **Performance:** Words can be implemented on the host for performance-critical sections without the need to modify sloth code.
 
 ---

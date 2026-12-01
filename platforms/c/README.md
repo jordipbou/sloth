@@ -12,6 +12,8 @@ The Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-To
 
 The desktop build defines `SLOTH_DESKTOP` and supplies the POSIX/Windows host layer. A bare-metal build omits it, includes only C89 headers, and must install `sloth_set_input`/`sloth_set_output` and pass an explicit root path to `sloth_set_root_path`.
 
+Each `sloth_create()`/`sloth_new()` returns an independent VM, and several instances can coexist and run concurrently in one process. All mutable state must belong to the instance: do not introduce file-scope or global mutable state, and keep shared data immutable. `X` stays small because hundreds or thousands of processes may exist, so per-instance data that is not always needed is kept out of `X` or allocated lazily.
+
 The C implementation uses [CMake] to provide a cross-platform build system.
 
 ## Prerequisites

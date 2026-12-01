@@ -1860,10 +1860,11 @@ static SlothFid
 test_open_temp(const char* content, uCELL len,
                const char* fam, char* path) {
 	SlothFid id;
-	TEST_ASSERT_EQUAL(0, write_temp_file(path, content,
-	                                     (size_t)len));
-	TEST_ASSERT_EQUAL(0, sloth_f_open(path, strlen(path),
-	                                  fam, 0, &id));
+	TEST_ASSERT_EQUAL(
+	    0, write_temp_file(path, content, (size_t)len));
+	TEST_ASSERT_EQUAL(0,
+	                  sloth_f_open(x, path, strlen(path),
+	                               fam, 0, &id));
 	return id;
 }
 
@@ -1873,8 +1874,10 @@ test_file_position(void) {
 	SlothFid id;
 	sloth_off_t pos;
 	id = test_open_temp("abc", 3, "r+", path);
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 3));
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_tell(id, &pos));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_seek(x, id, 3));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_tell(x, id, &pos));
 	TEST_ASSERT_EQUAL(3, (int)pos);
 	sloth_push(x, (CELL)id);
 	sloth_file_position_(x);
@@ -1882,7 +1885,7 @@ test_file_position(void) {
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(3, sloth_pop(x));
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -1898,7 +1901,7 @@ test_file_size(void) {
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(3, sloth_pop(x));
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -1914,10 +1917,11 @@ test_reposition_file(void) {
 	sloth_reposition_file_(x);
 	TEST_ASSERT_EQUAL(1, x->sp);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_tell(id, &pos));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_tell(x, id, &pos));
 	TEST_ASSERT_EQUAL(1, (int)pos);
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -1950,7 +1954,7 @@ test_resize_file(void) {
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(1, sloth_pop(x));
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -1965,7 +1969,7 @@ test_reposition_file_high_cell_rejected(void) {
 	sloth_reposition_file_(x);
 	TEST_ASSERT_NOT_EQUAL(0, sloth_pop(x));
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -1976,7 +1980,8 @@ test_read_line(void) {
 	SlothFid id = test_open_temp("abc", 3, "rb", path);
 
 	/* Test read at end of file */
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 3));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_seek(x, id, 3));
 	sloth_push(x, (CELL)buf);
 	sloth_push(x, 16);
 	sloth_push(x, (CELL)id);
@@ -1989,7 +1994,8 @@ test_read_line(void) {
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 
 	/* Test correct read */
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 0));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_seek(x, id, 0));
 
 	sloth_push(x, (CELL)buf);
 	sloth_push(x, 16);
@@ -2005,7 +2011,7 @@ test_read_line(void) {
 	TEST_ASSERT_EQUAL('b', buf[1 * suCHAR]);
 	TEST_ASSERT_EQUAL('c', buf[2 * suCHAR]);
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
 }
 
@@ -2038,7 +2044,8 @@ void
 test_refill_file(void) {
 	char ibuf[1024];
 	char path[MAX_PATH];
-	SlothFid id = test_open_temp("abc\ndefg", 8, "rb", path);
+	SlothFid id
+	    = test_open_temp("abc\ndefg", 8, "rb", path);
 
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
@@ -2076,8 +2083,66 @@ test_refill_file(void) {
 	sloth_pop(x);
 	TEST_ASSERT_EQUAL(8, sloth_pop(x));
 
-	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
 	remove(path);
+}
+
+/* Two VMs keep independent file tables: ids do not */
+/* collide and closing in one VM does not affect the */
+/* other. */
+void
+test_file_tables_are_per_vm(void) {
+	char path1[MAX_PATH];
+	char path2[MAX_PATH];
+	char buf1[4];
+	char buf2[4];
+	SlothFid id1, id2;
+	X* x2;
+	uCELL got;
+
+	x2 = sloth_new();
+	TEST_ASSERT_NOT_NULL(x2);
+
+	id1 = test_open_temp("aaa", 3, "rb", path1);
+	TEST_ASSERT_EQUAL(0,
+	                  write_temp_file(path2, "bbb", 3));
+	TEST_ASSERT_EQUAL(0, sloth_f_open(x2, path2,
+	                                  strlen(path2),
+	                                  "rb", 0, &id2));
+
+	/* Each VM numbers its own files from 1. */
+	TEST_ASSERT_EQUAL(1, (int)id1);
+	TEST_ASSERT_EQUAL(1, (int)id2);
+
+	/* Interleaved reads stay independent. */
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK, sloth_f_read(x, id1, buf1, 3, &got));
+	TEST_ASSERT_EQUAL(3, (int)got);
+	TEST_ASSERT_EQUAL_STRING_LEN("aaa", buf1, 3);
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_read(x2, id2, buf2, 3, &got));
+	TEST_ASSERT_EQUAL(3, (int)got);
+	TEST_ASSERT_EQUAL_STRING_LEN("bbb", buf2, 3);
+
+	/* Closing in one VM does not affect the other. */
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id1));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_seek(x2, id2, 0));
+	got = 0;
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_read(x2, id2, buf2, 3, &got));
+	TEST_ASSERT_EQUAL(3, (int)got);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_close(x2, id2));
+
+	/* The closed slot is unusable in its own VM. */
+	TEST_ASSERT_EQUAL(SLOTH_F_IO, sloth_f_close(x, id1));
+
+	sloth_free(x2);
+	remove(path1);
+	remove(path2);
 }
 
 /* Portable temp file creation code */
@@ -2713,8 +2778,7 @@ test_open_included_file_root_does_not_update_path(
 	saved_start = sloth_user_get(x, SLOTH_PATH_START);
 	saved_end = sloth_user_get(x, SLOTH_PATH_END);
 
-	f = test_open_included(x, name,
-	                       (int)strlen(name));
+	f = test_open_included(x, name, (int)strlen(name));
 	TEST_ASSERT_NOT_NULL(f);
 	fclose(f);
 	TEST_ASSERT_EQUAL(
@@ -2779,8 +2843,7 @@ test_open_included_file_root_keeps_nonempty_previous_path(
 	saved_start = sloth_user_get(x, SLOTH_PATH_START);
 	saved_end = sloth_user_get(x, SLOTH_PATH_END);
 
-	f = test_open_included(x, name,
-	                       (int)strlen(name));
+	f = test_open_included(x, name, (int)strlen(name));
 	TEST_ASSERT_NOT_NULL(f);
 	fclose(f);
 	TEST_ASSERT_EQUAL(
@@ -3941,6 +4004,7 @@ main(void) {
 	RUN_TEST(test_read_line);
 	RUN_TEST(test_refill);
 	RUN_TEST(test_refill_file);
+	RUN_TEST(test_file_tables_are_per_vm);
 	/* TODO Test save_input_and_path and */
 	/* restore_input_and_path */
 	RUN_TEST(test_included_absolute_path);

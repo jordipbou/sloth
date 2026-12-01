@@ -284,6 +284,11 @@ typedef struct sloth_PRIMITIVES {
 	F* p;
 } sloth_P;
 
+struct SlothFile;
+
+/* All mutable VM state lives in the instance; do not add */
+/* file-scope or global mutable state (see */
+/* proj.sloth.org, "Concurrent virtual machines"). */
 typedef struct sloth_VM {
 	CELL d, dz; /* Dict base address, dict size */
 	CELL u, uz; /* User area base address and size */
@@ -310,6 +315,9 @@ typedef struct sloth_VM {
 
 	/* Pointer to array of primitives */
 	sloth_P* p;
+
+	/* Per-VM open-file table, allocated on first use */
+	struct SlothFile* files;
 } X;
 
 /* -- Exceptions ----------------------------------- */
