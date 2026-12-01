@@ -27,6 +27,8 @@ cmake --build build32 --config Debug || fail=1
 cmake --build build32 --config Release || fail=1
 ctest --test-dir build32 -C Debug --output-on-failure || fail=1
 ctest --test-dir build32 -C Release --output-on-failure || fail=1
+cmake --build build32 --config Rom || fail=1
+ctest --test-dir build32 -C Rom --output-on-failure || fail=1
 exit $fail
 ' || exit 1
 

@@ -1,4 +1,5 @@
 #include "file.h"
+#include "sloth_file.h"
 
 #ifndef SLOTH_DESKTOP
 #error "The FILE word set requires SLOTH_DESKTOP"
@@ -54,231 +55,219 @@ sloth_w_slash_o_(X* x) {
 
 void
 sloth_create_file_(X* x) {
-	FILE* fptr;
 	char* fam;
-	int l;
+	uCELL len;
 	char* caddr;
-	char buf[512];
+	SlothFid id;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 2)) return;
 	fam = (char*)sloth_pop(x);
-	l = (int)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	memcpy(buf, caddr, l);
-	buf[l] = 0;
-	/* Create/recreate file by opening it as write */
-	fptr = fopen(buf, "w");
-	if (fptr) {
-		fclose(fptr);
-		fptr = fopen(buf, fam);
-		if (fptr) {
-			sloth_push(x, (CELL)fptr);
-			sloth_push(x, 0);
-			return;
-		}
+	r = sloth_f_open(caddr, len, fam, 1, &id);
+	if (r == SLOTH_F_OK) {
+		sloth_push(x, (CELL)id);
+		sloth_push(x, 0);
+	} else {
+		sloth_push(x, 0);
+		sloth_push(x, -63);
 	}
-	sloth_push(x, 0);
-	sloth_push(x, -37);
 }
 
 void
 sloth_open_file_(X* x) {
-	FILE* fptr;
 	char* fam;
-	int l;
+	uCELL len;
 	char* caddr;
-	char buf[512];
+	SlothFid id;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 2)) return;
 	fam = (char*)sloth_pop(x);
-	l = (int)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	memcpy(buf, caddr, l);
-	buf[l] = 0;
-	fptr = fopen(buf, fam);
-	if (fptr) {
-		sloth_push(x, (CELL)fptr);
+	r = sloth_f_open(caddr, len, fam, 0, &id);
+	if (r == SLOTH_F_OK) {
+		sloth_push(x, (CELL)id);
 		sloth_push(x, 0);
 	} else {
 		sloth_push(x, 0);
-		sloth_push(x, -37); /* file I/O exception */
+		sloth_push(x, r == SLOTH_F_NOTFOUND ? -38 : -69);
 	}
 }
 
 void
 sloth_close_file_(X* x) {
+	i32 r;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	sloth_push(x, fclose((FILE*)sloth_pop(x)));
+	r = sloth_f_close((SlothFid)sloth_pop(x));
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -62);
 }
 
 void
 sloth_file_size_(X* x) {
-	FILE* fptr;
-	sloth_off_t pos, size;
+	SlothFid id;
+	sloth_off_t size;
+	i32 r;
 	if (!sloth__check_data_stack(x, 1, 3)) return;
-	fptr = (FILE*)sloth_pop(x);
-	pos = SLOTH_FTELL(fptr);
-	if (pos >= 0
-	    && SLOTH_FSEEK(fptr, 0, SEEK_END) == 0) {
-		size = SLOTH_FTELL(fptr);
-		if (size >= 0
-		    && SLOTH_FSEEK(fptr, pos, SEEK_SET) == 0) {
-			sloth__push_off(x, size, 0);
-			return;
-		}
+	id = (SlothFid)sloth_pop(x);
+	r = sloth_f_size(id, &size);
+	if (r == SLOTH_F_OK) {
+		sloth__push_off(x, size, 0);
+	} else {
+		sloth__push_off(x, 0, -66);
 	}
-	sloth__push_off(x, 0, -37);
 }
 
 void
 sloth_reposition_file_(X* x) {
-	FILE* fptr;
+	SlothFid id;
 	uCELL udh, udl;
 	sloth_off_t offset;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
-	fptr = (FILE*)sloth_pop(x);
+	id = (SlothFid)sloth_pop(x);
 	udh = (uCELL)sloth_pop(x);
 	udl = (uCELL)sloth_pop(x);
 	if (sloth__ud_to_off(udh, udl, &offset) != 0) {
-		sloth_push(x, -37);
+		sloth_push(x, -36);
 		return;
 	}
-	sloth_push(x, SLOTH_FSEEK(fptr, offset, SEEK_SET)
-	                  ? -37
-	                  : 0);
+	r = sloth_f_seek(id, offset);
+	if (r == SLOTH_F_OK) {
+		sloth_push(x, 0);
+	} else if (r == SLOTH_F_BADPOS) {
+		sloth_push(x, -36);
+	} else {
+		sloth_push(x, -73);
+	}
 }
 
 void
 sloth_flush_file_(X* x) {
-	FILE* fptr;
+	i32 r;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	fptr = (FILE*)sloth_pop(x);
-	sloth_push(x, fflush(fptr));
+	r = sloth_f_flush((SlothFid)sloth_pop(x));
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -68);
 }
 
 void
 sloth_resize_file_(X* x) {
-	FILE* fptr;
+	SlothFid id;
 	uCELL udh, udl;
 	sloth_off_t size;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
-	fptr = (FILE*)sloth_pop(x);
+	id = (SlothFid)sloth_pop(x);
 	udh = (uCELL)sloth_pop(x);
 	udl = (uCELL)sloth_pop(x);
 	if (sloth__ud_to_off(udh, udl, &size) != 0) {
-		sloth_push(x, -37);
+		sloth_push(x, -74);
 		return;
 	}
-	if (fflush(fptr) != 0) {
-		sloth_push(x, -37);
-		return;
-	}
-	sloth_push(x, SLOTH_FTRUNCATE(fptr, size) ? -37 : 0);
+	r = sloth_f_resize(id, size);
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -74);
 }
 
 void
 sloth_delete_file_(X* x) {
-	int l;
+	uCELL len;
 	char* caddr;
-	char buf[512];
+	i32 r;
 	if (!sloth__check_data_stack(x, 2, 1)) return;
-	l = (int)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	memcpy(buf, caddr, l);
-	buf[l] = 0;
-	sloth_push(x, !remove(buf) ? 0 : -37);
+	r = sloth_f_remove(caddr, len);
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -64);
 }
 
 void
 sloth_rename_file_(X* x) {
-	unsigned int u1, u2;
+	uCELL u1, u2;
 	char *caddr1, *caddr2;
-	char buf2[512], buf1[512];
+	i32 r;
 	if (!sloth__check_data_stack(x, 4, 1)) return;
-	u2 = (unsigned int)sloth_pop(x);
+	u2 = (uCELL)sloth_pop(x);
 	caddr2 = (char*)sloth_pop(x);
-	u1 = (unsigned int)sloth_pop(x);
+	u1 = (uCELL)sloth_pop(x);
 	caddr1 = (char*)sloth_pop(x);
-	memcpy(buf1, caddr1, u1);
-	buf1[u1] = 0;
-	memcpy(buf2, caddr2, u2);
-	buf2[u2] = 0;
-	sloth_push(x, !rename(buf1, buf2) ? 0 : -37);
+	r = sloth_f_rename(caddr1, u1, caddr2, u2);
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -72);
 }
 
 void
 sloth_file_status_(X* x) {
-	unsigned int u;
+	uCELL len;
 	char* caddr;
-	char buf[512];
+	i32 r;
 	if (!sloth__check_data_stack(x, 2, 2)) return;
-	u = (unsigned int)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	memcpy(buf, caddr, u);
-	buf[u] = 0;
+	r = sloth_f_status(caddr, len);
 	/* A value with implementation-defined information */
 	/* about the file has to be returned. As I don't */
 	/* have any clue about what time of information is */
 	/* expected I just return 0. */
 	sloth_push(x, 0);
-	sloth_push(x, !access(buf, F_OK) ? 0 : -37);
+	if (r == SLOTH_F_OK) {
+		sloth_push(x, 0);
+	} else if (r == SLOTH_F_NOTFOUND) {
+		sloth_push(x, -38);
+	} else {
+		sloth_push(x, -67);
+	}
 }
 
 /* -- Read operations ------------------------------ */
 
 void
 sloth_read_file_(X* x) {
-	FILE* fptr;
-	int u1, count;
+	SlothFid id;
+	uCELL u1, got;
 	char* caddr;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 2)) return;
-	fptr = (FILE*)sloth_pop(x);
-	u1 = (int)sloth_pop(x);
+	id = (SlothFid)sloth_pop(x);
+	u1 = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	count = fread(caddr, suCHAR, u1, fptr);
-	if (count == u1 || feof(fptr)) {
-		/* File contents read succesfully */
-		sloth_push(x, count);
-		sloth_push(x, 0);
-	} else if (ferror(fptr)) {
-		sloth_push(x, count);
-		sloth_push(x, -37);
-	}
+	got = 0;
+	r = sloth_f_read(id, caddr, u1, &got);
+	sloth_push(x, (CELL)got);
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -70);
 }
 
 /* -- Write operations ----------------------------- */
 
 void
 sloth_write_line_(X* x) {
-	FILE* fptr;
-	int l;
+	SlothFid id;
+	uCELL len, put;
 	char* caddr;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
-	fptr = (FILE*)sloth_pop(x);
-	l = (int)sloth_pop(x);
+	id = (SlothFid)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	(void)fwrite(caddr, suCHAR, l, fptr);
-	fprintf(fptr, "\n");
-	if (ferror(fptr)) {
-		sloth_push(x, -37);
-	} else {
-		sloth_push(x, 0);
+	put = 0;
+	r = sloth_f_write(id, caddr, len, &put);
+	if (r == SLOTH_F_OK) {
+		r = sloth_f_write(id, "\n", 1, &put);
 	}
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -76);
 }
 
 void
 sloth_write_file_(X* x) {
-	FILE* fptr;
-	int l;
+	SlothFid id;
+	uCELL len, put;
 	char* caddr;
+	i32 r;
 	if (!sloth__check_data_stack(x, 3, 1)) return;
-	fptr = (FILE*)sloth_pop(x);
-	l = (int)sloth_pop(x);
+	id = (SlothFid)sloth_pop(x);
+	len = (uCELL)sloth_pop(x);
 	caddr = (char*)sloth_pop(x);
-	(void)fwrite(caddr, suCHAR, l, fptr);
-	if (ferror(fptr)) {
-		sloth_push(x, -37);
-	} else {
-		sloth_push(x, 0);
-	}
+	put = 0;
+	r = sloth_f_write(id, caddr, len, &put);
+	sloth_push(x, r == SLOTH_F_OK ? 0 : -75);
 }
 
 /* -- Loading scripts ------------------------------ */

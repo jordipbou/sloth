@@ -1,6 +1,22 @@
 cmake_minimum_required(VERSION 3.17...3.30)
 project(sloth-repl LANGUAGES C)
 
+# The Rom configuration embeds the Forth runtime in the
+# executable. Debug and Release are host-file builds;
+# only Rom compiles the image.
+if(CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_CONFIGURATION_TYPES
+			"Debug;Release;RelWithDebInfo;Rom"
+			CACHE STRING "" FORCE)
+endif()
+set(CMAKE_C_FLAGS_ROM "${CMAKE_C_FLAGS_RELEASE}"
+		CACHE STRING "C flags for the Rom configuration")
+set(CMAKE_CXX_FLAGS_ROM "${CMAKE_CXX_FLAGS_RELEASE}"
+		CACHE STRING "C++ flags for the Rom configuration")
+set(CMAKE_EXE_LINKER_FLAGS_ROM
+		"${CMAKE_EXE_LINKER_FLAGS_RELEASE}"
+		CACHE STRING "Linker flags for the Rom configuration")
+
 enable_testing()
 
 option(SLOTH_BUILD_CPP
@@ -99,6 +115,60 @@ endif()
 # The desktop build provides the POSIX/Windows host layer.
 add_compile_definitions(SLOTH_DESKTOP)
 
+# Files embedded in the Rom configuration, as name=path
+# pairs. The names are the ones INCLUDED/REQUIRE use.
+set(SLOTH_ROM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../4th)
+set(SLOTH_ROM_FILES_DEFAULT
+		"ans.4th=${SLOTH_ROM_DIR}/ans.4th"
+		"tools.4th=${SLOTH_ROM_DIR}/tools.4th"
+		"strings.4th=${SLOTH_ROM_DIR}/strings.4th"
+		"locals.4th=${SLOTH_ROM_DIR}/locals.4th"
+		"double.4th=${SLOTH_ROM_DIR}/double.4th"
+		"transient.4th=${SLOTH_ROM_DIR}/transient.4th"
+		"debug.4th=${SLOTH_ROM_DIR}/debug.4th"
+		"theforth.net/stack/1.0.0/Stack.4th=${SLOTH_ROM_DIR}/theforth.net/stack/1.0.0/Stack.4th")
+set(SLOTH_ROM_FILES "${SLOTH_ROM_FILES_DEFAULT}"
+		CACHE STRING "Files embedded in the Rom configuration (name=path;...)")
+
+set(SLOTH_ROM_C ${CMAKE_CURRENT_BINARY_DIR}/sloth_rom.c)
+set(SLOTH_ROM_MANIFEST
+		${CMAKE_CURRENT_BINARY_DIR}/sloth-rom-manifest.txt)
+set(_sloth_rom_manifest "")
+set(_sloth_rom_paths "")
+foreach(_entry IN LISTS SLOTH_ROM_FILES)
+	string(FIND "${_entry}" "=" _eq)
+	if(_eq LESS 0)
+		message(FATAL_ERROR "SLOTH_ROM_FILES: bad entry '${_entry}'")
+	endif()
+	math(EXPR _start "${_eq} + 1")
+	string(SUBSTRING "${_entry}" ${_start} -1 _path)
+	if(NOT EXISTS "${_path}")
+		message(FATAL_ERROR "SLOTH_ROM_FILES: missing '${_path}'")
+	endif()
+	list(APPEND _sloth_rom_paths "${_path}")
+	string(APPEND _sloth_rom_manifest "${_entry}\n")
+endforeach()
+if(EXISTS ${SLOTH_ROM_MANIFEST})
+	file(READ ${SLOTH_ROM_MANIFEST} _old)
+else()
+	set(_old "")
+endif()
+if(NOT _old STREQUAL _sloth_rom_manifest)
+	file(WRITE ${SLOTH_ROM_MANIFEST} "${_sloth_rom_manifest}")
+endif()
+add_custom_command(
+	OUTPUT ${SLOTH_ROM_C}
+	COMMAND
+		${CMAKE_COMMAND} -DMANIFEST=${SLOTH_ROM_MANIFEST}
+		-DOUT=${SLOTH_ROM_C} -P
+		${CMAKE_CURRENT_SOURCE_DIR}/gen_rom.cmake
+	DEPENDS ${SLOTH_ROM_MANIFEST} ${_sloth_rom_paths}
+					${CMAKE_CURRENT_SOURCE_DIR}/gen_rom.cmake
+	COMMENT "Generating the Rom embedded image"
+	VERBATIM)
+set_source_files_properties(${SLOTH_ROM_C} PROPERTIES GENERATED
+																									 TRUE)
+
 # Default dictionary size for sloth_new(), in bytes.
 # Projects that keep data in the Forth dictionary can raise
 # it; the default keeps the existing 512 KiB behavior for
@@ -111,7 +181,16 @@ set(SLOTH_DICTIONARY_SIZE
 add_compile_definitions(
 	SLOTH_DICTIONARY_SIZE=${SLOTH_DICTIONARY_SIZE})
 
-add_library(sloth_lib STATIC sloth.c)
+add_library(sloth_lib STATIC sloth.c sloth_file.c
+														file_host.c)
+# The image is generated for every configuration but only
+# compiled in Rom: the generated file and file_rom.c are
+# empty without SLOTH_ROM_IMAGE, so Debug and Release carry
+# no image data.
+target_sources(sloth_lib PRIVATE ${SLOTH_ROM_C}
+															 ${CMAKE_CURRENT_SOURCE_DIR}/file_rom.c)
+target_compile_definitions(sloth_lib PRIVATE
+	$<$<CONFIG:Rom>:SLOTH_ROM_IMAGE>)
 target_include_directories(
 	sloth_lib
 	PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>
@@ -188,7 +267,7 @@ target_compile_definitions(
 	sloth
 	PRIVATE
 		$<$<CONFIG:Debug>:ROOT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../">
-		$<$<CONFIG:Release>:ROOT_PATH="">)
+		$<$<NOT:$<CONFIG:Debug>>:ROOT_PATH="">)
 
 # Make sure 4th/ is available next to the executable for
 # release (and any non-Debug) builds. Debug builds read
@@ -339,8 +418,21 @@ add_test(
 	COMMAND
 		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
-		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th -P
-		${CMAKE_CURRENT_SOURCE_DIR}/check_marker_tests.cmake)
+		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th
+		-DSENTINEL=MARKER-TEST-DONE
+		-DOUT=sloth-marker-tests.out -P
+		${CMAKE_CURRENT_SOURCE_DIR}/check_script_tests.cmake)
+
+add_test(
+	NAME sloth_rom
+	COMMAND
+		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
+		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
+		-DTESTFILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_files.4th
+		-DSENTINEL=ROM-TEST-DONE
+		-DOUT=sloth-rom-tests.out
+		-DRUN=$<IF:$<CONFIG:Rom>,1,0> -P
+		${CMAKE_CURRENT_SOURCE_DIR}/check_script_tests.cmake)
 
 if(SLOTH_BUILD_CPP)
 	add_executable(test_cpp_link tests/test_cpp_link.cpp)

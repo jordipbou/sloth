@@ -795,8 +795,6 @@ void
 sloth__save_input_and_path(X* x);
 void
 sloth__restore_input_and_path(X* x);
-FILE*
-sloth__open_included_file(X* x, const char* a, int l);
 void
 sloth__add_to_included_files_list(X* x, const char* a,
                                   int l);

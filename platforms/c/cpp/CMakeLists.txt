@@ -1,4 +1,6 @@
 set(sloth_cpp_sources ${CMAKE_SOURCE_DIR}/sloth.c
+											${CMAKE_SOURCE_DIR}/sloth_file.c
+											${CMAKE_SOURCE_DIR}/file_host.c
 											${CMAKE_SOURCE_DIR}/repl.c)
 
 if(NOT DEFINED SLOTH_WITHOUT_FILE_WORD_SET)

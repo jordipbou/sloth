@@ -26,6 +26,7 @@
 #ifndef SLOTH_WITHOUT_FILE_WORD_SET
 #include "file.h"
 #endif
+#include "sloth_file.h"
 #include "unity.h"
 
 #ifndef SLOTH_DICTIONARY_SIZE
@@ -1851,79 +1852,90 @@ test_user_variable_creation(void) {
 /* -- Source code preprocessing, interpreting & */
 /* auditing commands */
 
+static int
+write_temp_file(char* pathbuf, const char* content,
+                size_t len);
+
+/* Creates a named temporary file with content and */
+/* opens it through the host backend. */
+static SlothFid
+test_open_temp(const char* content, uCELL len,
+               const char* fam, char* path) {
+	SlothFid id;
+	TEST_ASSERT_EQUAL(0, write_temp_file(path, content,
+	                                     (size_t)len));
+	TEST_ASSERT_EQUAL(0, sloth_f_open(path, strlen(path),
+	                                  fam, 0, &id));
+	return id;
+}
+
 void
 test_file_position(void) {
-	/* TODO A non-valid file pointer can't be detected */
-	/* right now */
-	FILE* f = tmpfile();
-	assert(f);
-
-	fwrite("abc", 1, 3, f);
-	fflush(f);
-
-	sloth_push(x, (CELL)f);
+	char path[MAX_PATH];
+	SlothFid id;
+	sloth_off_t pos;
+	id = test_open_temp("abc", 3, "r+", path);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 3));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_tell(id, &pos));
+	TEST_ASSERT_EQUAL(3, (int)pos);
+	sloth_push(x, (CELL)id);
 	sloth_file_position_(x);
 	TEST_ASSERT_EQUAL(3, x->sp);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(3, sloth_pop(x));
-
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 #ifndef SLOTH_WITHOUT_FILE_WORD_SET
 void
 test_file_size(void) {
-	FILE* f = tmpfile();
-	assert(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc", 3, "rb", path);
 
-	fwrite("abc", 1, 3, f);
-	fflush(f);
-
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_file_size_(x);
 	TEST_ASSERT_EQUAL(3, x->sp);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(3, sloth_pop(x));
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 void
 test_reposition_file(void) {
-	FILE* f = tmpfile();
-	assert(f);
-
-	fwrite("abc", 1, 3, f);
-	fflush(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc", 3, "r+", path);
+	sloth_off_t pos;
 
 	sloth_push(x, 1);
 	sloth_push(x, 0);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_reposition_file_(x);
 	TEST_ASSERT_EQUAL(1, x->sp);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-	TEST_ASSERT_EQUAL(1, (int)ftell(f));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_tell(id, &pos));
+	TEST_ASSERT_EQUAL(1, (int)pos);
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 void
 test_resize_file(void) {
-	FILE* f = tmpfile();
-	assert(f);
-
-	fwrite("abc", 1, 3, f);
-	fflush(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc", 3, "r+", path);
 
 	sloth_push(x, 5);
 	sloth_push(x, 0);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_resize_file_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_file_size_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
@@ -1931,47 +1943,47 @@ test_resize_file(void) {
 
 	sloth_push(x, 1);
 	sloth_push(x, 0);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_resize_file_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_file_size_(x);
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 	TEST_ASSERT_EQUAL(1, sloth_pop(x));
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 void
 test_reposition_file_high_cell_rejected(void) {
-	FILE* f = tmpfile();
-	assert(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc", 3, "r+", path);
 
 	sloth_push(x, 0);
 	sloth_push(x, 1);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_reposition_file_(x);
 	TEST_ASSERT_NOT_EQUAL(0, sloth_pop(x));
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 #endif
 
 void
 test_read_line(void) {
 	char buf[16];
-	FILE* f = tmpfile();
-	assert(f);
-
-	fwrite("abc", 1, 3, f);
-	fflush(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc", 3, "rb", path);
 
 	/* Test read at end of file */
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 3));
 	sloth_push(x, (CELL)buf);
 	sloth_push(x, 16);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 
 	sloth_read_line_(x);
 
@@ -1981,11 +1993,11 @@ test_read_line(void) {
 	TEST_ASSERT_EQUAL(0, sloth_pop(x));
 
 	/* Test correct read */
-	fseek(f, 0, SEEK_SET);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_seek(id, 0));
 
 	sloth_push(x, (CELL)buf);
 	sloth_push(x, 16);
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 
 	sloth_read_line_(x);
 
@@ -1997,7 +2009,8 @@ test_read_line(void) {
 	TEST_ASSERT_EQUAL('b', buf[1 * suCHAR]);
 	TEST_ASSERT_EQUAL('c', buf[2 * suCHAR]);
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 void
@@ -2028,19 +2041,14 @@ test_refill(void) {
 void
 test_refill_file(void) {
 	char ibuf[1024];
-	FILE* f = tmpfile();
-	assert(f);
+	char path[MAX_PATH];
+	SlothFid id = test_open_temp("abc\ndefg", 8, "rb", path);
 
 	sloth_user_set(x, SLOTH_IBUF, (CELL)ibuf);
 	sloth_user_set(x, SLOTH_IPOS, 0);
 	sloth_user_set(x, SLOTH_ILEN, 1024);
 
-	fwrite("abc\ndefg", 1, 8, f);
-	fflush(f);
-
-	fseek(f, 0, SEEK_SET);
-
-	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)f);
+	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)id);
 
 	sloth_refill_(x);
 
@@ -2052,7 +2060,7 @@ test_refill_file(void) {
 	TEST_ASSERT_EQUAL_STRING_LEN(
 	    "abc", sloth_user_get(x, SLOTH_IBUF), 3);
 
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_file_position_(x);
 	sloth_pop(x);
 	sloth_pop(x);
@@ -2066,13 +2074,14 @@ test_refill_file(void) {
 	TEST_ASSERT_EQUAL_STRING_LEN(
 	    "defg", sloth_user_get(x, SLOTH_IBUF), 4);
 
-	sloth_push(x, (CELL)f);
+	sloth_push(x, (CELL)id);
 	sloth_file_position_(x);
 	sloth_pop(x);
 	sloth_pop(x);
 	TEST_ASSERT_EQUAL(8, sloth_pop(x));
 
-	fclose(f);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(id));
+	remove(path);
 }
 
 /* Portable temp file creation code */
@@ -2657,6 +2666,19 @@ test_included_with_set_root_path(void) {
 /* Opening from ROOT_PATH must not change */
 /* PATH_START/PATH_END so the remembered directory */
 /* keeps being the previous real one. */
+/* Wrapper around the host backend include open, so */
+/* the path search tests keep using a FILE*. */
+static FILE*
+test_open_included(X* x, const char* name, int len) {
+	struct SlothFile f;
+	if (sloth_f_host_open_include(x, name, (uCELL)len,
+	                              &f)
+	    != SLOTH_F_OK) {
+		return 0;
+	}
+	return (FILE*)f.host;
+}
+
 void
 test_open_included_file_root_does_not_update_path(
     void) {
@@ -2695,8 +2717,8 @@ test_open_included_file_root_does_not_update_path(
 	saved_start = sloth_user_get(x, SLOTH_PATH_START);
 	saved_end = sloth_user_get(x, SLOTH_PATH_END);
 
-	f = sloth__open_included_file(x, name,
-	                              (int)strlen(name));
+	f = test_open_included(x, name,
+	                       (int)strlen(name));
 	TEST_ASSERT_NOT_NULL(f);
 	fclose(f);
 	TEST_ASSERT_EQUAL(
@@ -2761,8 +2783,8 @@ test_open_included_file_root_keeps_nonempty_previous_path(
 	saved_start = sloth_user_get(x, SLOTH_PATH_START);
 	saved_end = sloth_user_get(x, SLOTH_PATH_END);
 
-	f = sloth__open_included_file(x, name,
-	                              (int)strlen(name));
+	f = test_open_included(x, name,
+	                       (int)strlen(name));
 	TEST_ASSERT_NOT_NULL(f);
 	fclose(f);
 	TEST_ASSERT_EQUAL(
@@ -2909,7 +2931,7 @@ test_open_included_file_long_name_is_bounded(void) {
 	sloth_user_set(x, SLOTH_ROOT_PATH_LENGTH, 0);
 	sloth_user_set(x, SLOTH_INCLUDED_FILES, sentinel);
 
-	f = sloth__open_included_file(x, name, 599);
+	f = test_open_included(x, name, 599);
 
 	TEST_ASSERT_NULL(f);
 	TEST_ASSERT_EQUAL(

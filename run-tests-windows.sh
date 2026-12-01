@@ -39,10 +39,11 @@ run() {
 	limit=${SLOTH_WINDOWS_STEP_TIMEOUT:-$limit}
 	stepfile=$(mktemp "${TMPDIR:-/tmp}/sloth-step-XXXXXX.ps1")
 	printf '%s\n' "$snippet" > "$stepfile"
+	printf 'if ($LASTEXITCODE) { exit $LASTEXITCODE }\n' >> "$stepfile"
 	wstep=$(wslpath -w "$stepfile")
 	printf '== %s (timeout %ss) ==\n' "$step" "$limit"
 	start=$(date +%s)
-	powershell.exe -NoProfile -Command "\$p = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','$wstep' -NoNewWindow -PassThru; if (-not \$p.WaitForExit(${limit}000)) { & taskkill /T /F /PID \$p.Id | Out-Null; exit 124 }; exit \$p.ExitCode"
+	powershell.exe -NoProfile -Command "\$psi = New-Object System.Diagnostics.ProcessStartInfo; \$psi.FileName = 'powershell.exe'; \$psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -File $wstep'; \$psi.UseShellExecute = \$false; \$p = [System.Diagnostics.Process]::Start(\$psi); if (-not \$p.WaitForExit(${limit}000)) { & taskkill /T /F /PID \$p.Id | Out-Null; exit 124 }; exit \$p.ExitCode"
 	rc=$?
 	rm -f "$stepfile"
 	elapsed=$(( $(date +%s) - start ))
@@ -67,6 +68,8 @@ run "C: build Debug" 900 "cmake --build $build --config Debug"
 run "C: build Release" 900 "cmake --build $build --config Release"
 run "C: ctest Debug" 300 "ctest --test-dir $build -C Debug --output-on-failure"
 run "C: ctest Release" 300 "ctest --test-dir $build -C Release --output-on-failure"
+run "C: build Rom" 900 "cmake --build $build --config Rom"
+run "C: ctest Rom" 300 "ctest --test-dir $build -C Rom --output-on-failure"
 
 echo "== C++ =="
 run "C++: configure" 600 "cmake -S '$src/platforms/c' -B C:/build/sloth-cpp -G 'Ninja Multi-Config' -DSLOTH_BUILD_CPP=ON"

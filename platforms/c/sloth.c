@@ -1,4 +1,5 @@
 #include "sloth.h"
+#include "sloth_file.h"
 
 #if defined(SLOTH_DESKTOP) && !defined(SLOTH_NO_FILES)
 int
@@ -1156,10 +1157,10 @@ sloth__push_off(X* x, sloth_off_t v, CELL ior) {
 #ifndef SLOTH_NO_FILES
 void
 sloth_file_position_(X* x) {
-	FILE* fptr = (FILE*)sloth_pop(x);
-	sloth_off_t pos = SLOTH_FTELL(fptr);
-	if (pos < 0 || ferror(fptr)) {
-		sloth__push_off(x, 0, -37);
+	SlothFid id = (SlothFid)sloth_pop(x);
+	sloth_off_t pos;
+	if (sloth_f_tell(id, &pos) != SLOTH_F_OK) {
+		sloth__push_off(x, 0, -65);
 	} else {
 		sloth__push_off(x, pos, 0);
 	}
@@ -1168,39 +1169,45 @@ sloth_file_position_(X* x) {
 void
 sloth_read_line_(X* x) {
 	char buf[1024];
-	FILE* fptr = (FILE*)sloth_pop(x);
+	SlothFid id = (SlothFid)sloth_pop(x);
 	int u1 = (int)sloth_pop(x);
 	char* caddr = (char*)sloth_pop(x);
-	int u2;
+	uCELL u2;
+	i32 r;
 	/* Read at most u1 characters */
 	if (u1 == 0) {
 		sloth_push(x, 0);
 		sloth_push(x, -1);
 		sloth_push(x, 0);
 	} else {
-		/* We need to read u1 + 1 because fgets counts */
-		/* the zero at the end. */
-		if (fgets(buf, u1 + 1, fptr)) {
-			u2 = strlen(buf);
+		if (u1 > (int)sizeof(buf) - 1) {
+			u1 = (int)sizeof(buf) - 1;
+		}
+		r = sloth_f_read_line(id, buf, (uCELL)u1, &u2);
+		if (r == SLOTH_F_OK) {
 			/* Detect CR/LF to substract it from counted */
 			/* chars */
-			if (buf[u2 - 1] == 10 || buf[u2 - 1] == 13) u2--;
+			if (u2 > 0
+			    && (buf[u2 - 1] == 10
+			        || buf[u2 - 1] == 13)) {
+				u2--;
+			}
 			/* In case of CRLF, substract one again */
-			if (buf[u2 - 1] == 10) u2--;
-			memcpy(caddr, buf, u2);
+			if (u2 > 0 && buf[u2 - 1] == 10) u2--;
+			memcpy(caddr, buf, (size_t)u2);
 			/* Ensure that we add the 0 at the end */
 			caddr[u2] = 0;
-			sloth_push(x, u2);
+			sloth_push(x, (CELL)u2);
 			sloth_push(x, -1);
+			sloth_push(x, 0);
+		} else if (r == SLOTH_F_EOF) {
+			sloth_push(x, 0);
+			sloth_push(x, 0);
 			sloth_push(x, 0);
 		} else {
 			sloth_push(x, 0);
 			sloth_push(x, 0);
-			if (feof(fptr)) {
-				sloth_push(x, 0);
-			} else {
-				sloth_push(x, -37);
-			}
+			sloth_push(x, -71);
 		}
 	}
 }
@@ -1230,18 +1237,16 @@ sloth_refill_(X* x) {
 		break;
 #ifndef SLOTH_NO_FILES
 	default:
-		if ((FILE*)source_id != stdin) {
+		if (sloth_f_is_seekable((SlothFid)source_id)) {
+			sloth_off_t pos;
 			/* File position is stored to go back to it */
 			/* when exiting of nesting includes */
-			sloth_push(x, source_id);
-			sloth_file_position_(x);
-			sloth_pop(x);
-			/* TODO This is most significant part of the */
-			/* double number, it will normally be 0? */
-			sloth_pop(
-			    x);
-			sloth_user_set(x, SLOTH_SOURCE_POS,
-			               sloth_pop(x));
+			if (sloth_f_tell((SlothFid)source_id,
+			                 &pos)
+			    == SLOTH_F_OK) {
+				sloth_user_set(x, SLOTH_SOURCE_POS,
+				               (CELL)pos);
+			}
 		} else {
 			sloth_user_set(x, SLOTH_SOURCE_POS, 0);
 		}
@@ -1286,7 +1291,6 @@ sloth_save_input_(X* x) {
 
 void
 sloth_restore_input_(X* x) {
-	char* res;
 	sloth_pop(x); /* Just drop count */
 	sloth_user_set(x, SLOTH_ILEN, sloth_pop(x));
 	sloth_user_set(x, SLOTH_IPOS, sloth_pop(x));
@@ -1294,17 +1298,18 @@ sloth_restore_input_(X* x) {
 	sloth_user_set(x, SLOTH_SOURCE_ID, sloth_pop(x));
 	sloth_user_set(x, SLOTH_SOURCE_POS, sloth_pop(x));
 #ifndef SLOTH_NO_FILES
-	if (sloth_user_get(x, SLOTH_SOURCE_ID) > 0
-	    && (FILE*)sloth_user_get(x, SLOTH_SOURCE_ID)
-	           != stdin) {
-		fseek((FILE*)sloth_user_get(x, SLOTH_SOURCE_ID),
-		      sloth_user_get(x, SLOTH_SOURCE_POS),
-		      SEEK_SET);
-		res = fgets(
-		    (char*)sloth_user_get(x, SLOTH_IBUF), 1024,
-		    (FILE*)sloth_user_get(x, SLOTH_SOURCE_ID));
-		if (!res) {
-			/* TODO Error management */
+	{
+		SlothFid sid
+		    = (SlothFid)sloth_user_get(x, SLOTH_SOURCE_ID);
+		if (sloth_f_is_seekable(sid)) {
+			uCELL len;
+			sloth_f_seek(
+			    sid, (sloth_off_t)sloth_user_get(
+			             x, SLOTH_SOURCE_POS));
+			sloth_f_read_line(
+			    sid,
+			    (char*)sloth_user_get(x, SLOTH_IBUF),
+			    1024, &len);
 		}
 	}
 #endif
@@ -1331,99 +1336,6 @@ sloth__restore_input_and_path(X* x) {
 	sloth_pop(x);
 }
 
-FILE*
-sloth__open_included_file(X* x, const char* a, int l) {
-	FILE* f;
-	CELL root_len;
-	/* Whether the opened file came from the current */
-	/* path (strategies 1 or 2). Only then the */
-	/* remembered path must be updated. */
-	int remember = 0;
-
-	/* Variables for working with path, initialized to */
-	/* reuse current path if possible. */
-	char* pathstart
-	    = (char*)sloth_user_get(x, SLOTH_PATH_START);
-	char* pathend
-	    = (char*)sloth_user_get(x, SLOTH_PATH_END);
-
-	/* End of the continuous path region. Paths must */
-	/* fit between SLOTH_PATHS (or the current path */
-	/* position) and this limit. */
-	CELL path_start_addr = (CELL)(x->u + SLOTH_PATHS);
-	CELL path_end = (CELL)(x->u + SLOTH_INCLUDED_FILES);
-	/* The bound only applies when the path is stored */
-	/* in the path region. Tests and callers may use */
-	/* an external buffer (e.g. on the stack), which */
-	/* is left unchecked. */
-	int in_region = (CELL)pathend >= path_start_addr
-	                && (CELL)pathend < path_end;
-
-	f = 0;
-
-	/* Try to use it as absolute path filename or */
-	/* relative to current directory (as has been */
-	/* copied to the end of previous path). */
-	if (!in_region
-	    || (CELL)pathend + l + 1 <= path_end) {
-		/* Copy pathname/filename to end of current path */
-		strncpy(pathend, a, l);
-		*(pathend + l) = 0;
-		f = fopen(pathend, "rb");
-		if (f) {
-			/* Storing path as absolute or relative to cwd */
-			pathstart = pathend;
-			pathend = pathend + l;
-			remember = 1;
-		}
-	}
-
-	if (!f) {
-		/* Trying as relative to previous path. */
-		f = fopen(pathstart, "rb");
-		if (f) {
-			pathend = pathend + l;
-			remember = 1;
-		} else {
-			/* Trying as relative to root path. */
-			root_len
-			    = sloth_user_get(x, SLOTH_ROOT_PATH_LENGTH);
-			if (!in_region
-			    || (CELL)pathend + root_len + l + 1
-			           <= path_end) {
-				strncpy(pathend, (char*)(x->u + SLOTH_PATHS),
-				        root_len);
-				strncpy(pathend + root_len, a, l);
-				*(pathend + root_len + l) = 0;
-				f = fopen(pathend, "rb");
-				/* Opening a file from the root path must */
-				/* not change pathstart or pathend as */
-				/* everytime a file is opened it can be */
-				/* checked against root, no need to remember */
-				/* it and it's better to just remember */
-				/* previous dirs. */
-			}
-		}
-	}
-
-	if (f && remember) {
-		/* Remove filename from path... */
-		while (pathend > pathstart) {
-			if (*pathend == '/' || *pathend == '\\') {
-				pathend++;
-				break;
-			}
-			pathend--;
-		}
-		/* ...and store for nested includes. */
-		sloth_user_set(x, SLOTH_PATH_START,
-		               (CELL)pathstart);
-		sloth_user_set(x, SLOTH_PATH_END, (CELL)pathend);
-	}
-
-	return f;
-}
-
 void
 sloth__add_to_included_files_list(X* x, const char* a,
                                   int l) {
@@ -1440,21 +1352,13 @@ sloth__add_to_included_files_list(X* x, const char* a,
 	sloth_align_(x);
 }
 
-/* TODO INCLUDED can not be implemented in ANS Forth */
-/* because its needed to include ans.4th itself. But */
-/* this function is very complex and that will make */
-/* it error prone when porting to another language. */
-/* Try to simplify it and use READ-LINE, etc. from */
-/* Forth */
-
 /* INCLUDED is a complex function because it tries */
 /* to find the indicated file in several */
-/* directories. It first tries to open it as an */
-/* absolute path/current directory. If its not */
-/* possible to open it, it reuses the last path from */
-/* the previous opened file. */
+/* directories. The search itself lives in the */
+/* host backend; here the file is opened through */
+/* the file layer, interpreted and closed. */
 void
-sloth__interpret_stream(X* x, FILE* f) {
+sloth__interpret_stream(X* x, SlothFid f) {
 	char linebuf[1024];
 	CELL e, linenumber = 0;
 	sloth_user_set(x, SLOTH_SOURCE_ID, (CELL)f);
@@ -1481,22 +1385,24 @@ sloth__interpret_stream(X* x, FILE* f) {
 
 void
 sloth_included_(X* x) {
-	FILE* f;
+	SlothFid f;
+	i32 r;
 	size_t l = (size_t)sloth_pop(x);
 	char* a = (char*)sloth_pop(x);
 	sloth__save_input_and_path(x);
 
-	if ((f = sloth__open_included_file(x, a, l))) {
-		sloth__add_to_included_files_list(x, a, l);
+	r = sloth_f_include(x, a, (uCELL)l, &f);
+	if (r == SLOTH_F_OK) {
+		sloth__add_to_included_files_list(x, a, (int)l);
 
 		sloth__interpret_stream(x, f);
 
-		fclose(f);
+		sloth_f_close(f);
 	}
 
 	sloth__restore_input_and_path(x);
 
-	if (!f) {
+	if (r != SLOTH_F_OK) {
 		sloth_throw(x, -38);
 	}
 }
@@ -1514,7 +1420,10 @@ sloth_stdin_is_tty(void) {
 
 void
 sloth_interpret_stdin(X* x) {
-	sloth__interpret_stream(x, stdin);
+	SlothFid f;
+	if (sloth_f_stdin(&f) == SLOTH_F_OK) {
+		sloth__interpret_stream(x, f);
+	}
 }
 #endif
 
