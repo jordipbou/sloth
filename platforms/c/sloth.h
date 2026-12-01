@@ -145,7 +145,7 @@ typedef i32 (*SlothOutput)(struct sloth_VM* x, int op,
 #define LINUX
 #endif
 
-#ifndef SLOTH_WITHOUT_FOATING_POINT
+#ifndef SLOTH_WITHOUT_FLOATING_POINT
 #ifdef WINDOWS
 #define _USE_MATH_DEFINES
 #endif

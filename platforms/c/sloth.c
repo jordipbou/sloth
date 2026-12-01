@@ -821,7 +821,9 @@ sloth_move_(X* x) {
 	u = sloth_pop(x);
 	addr2 = sloth_pop(x);
 	addr1 = sloth_pop(x);
-	if (addr1 >= addr2) {
+	/* Addresses are unsigned (addr => u in ANS), so */
+	/* compare them as uCELL to pick the direction. */
+	if ((uCELL)addr1 >= (uCELL)addr2) {
 		for (i = 0; i < u; i++) {
 			sloth_b_store(x, addr2 + i,
 			              sloth_b_fetch(x, addr1 + i));
@@ -1816,10 +1818,20 @@ sloth_environment_(X* x) {
 	case 5: /* MAX-CHAR */
 		sloth_push(x, UCHAR_MAX);
 		break;
-	case 6: /* MAX-D */ /* TODO */ break;
-	case 7: /* MAX-N */ /* TODO */ break;
-	case 8: /* MAX-U */ /* TODO */ break;
-	case 9: /* MAX-UD */ /* TODO */ break;
+	case 6: /* MAX-D */
+		sloth_push(x, (CELL)((uCELL)-1)); /* low */
+		sloth_push(x, (CELL)(((uCELL)-1) >> 1)); /* high */
+		break;
+	case 7: /* MAX-N */
+		sloth_push(x, (CELL)(((uCELL)-1) >> 1));
+		break;
+	case 8: /* MAX-U */
+		sloth_push(x, (CELL)((uCELL)-1));
+		break;
+	case 9: /* MAX-UD */
+		sloth_push(x, (CELL)((uCELL)-1)); /* low */
+		sloth_push(x, (CELL)((uCELL)-1)); /* high */
+		break;
 	case 10: /* RETURN-STACK-CELLS */
 		sloth_push(x, SLOTH_RETURN_STACK_SIZE);
 		break;

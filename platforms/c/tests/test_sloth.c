@@ -1578,6 +1578,31 @@ test_move_(void) {
 	do_test_move(x, fbuf, fbuf + 1, fbuf, 2, 12, 34, 34);
 }
 
+void
+test_environment_max(void) {
+	uCELL all = (uCELL)-1;
+	CELL maxn = (CELL)(all >> 1);
+	CELL maxu = (CELL)all;
+
+	sloth_push(x, 7); /* MAX-N */
+	sloth_environment_(x);
+	TEST_ASSERT_EQUAL(maxn, sloth_pop(x));
+
+	sloth_push(x, 8); /* MAX-U */
+	sloth_environment_(x);
+	TEST_ASSERT_EQUAL(maxu, sloth_pop(x));
+
+	sloth_push(x, 6); /* MAX-D, high cell on top */
+	sloth_environment_(x);
+	TEST_ASSERT_EQUAL(maxn, sloth_pop(x));
+	TEST_ASSERT_EQUAL(maxu, sloth_pop(x));
+
+	sloth_push(x, 9); /* MAX-UD, high cell on top */
+	sloth_environment_(x);
+	TEST_ASSERT_EQUAL(maxu, sloth_pop(x));
+	TEST_ASSERT_EQUAL(maxu, sloth_pop(x));
+}
+
 /* -- Searching ------------------------------------ */
 
 void
@@ -3976,6 +4001,7 @@ main(void) {
 	RUN_TEST(test_string_);
 	RUN_TEST(test_c_string_);
 	RUN_TEST(test_move_);
+	RUN_TEST(test_environment_max);
 	/* Searching */
 	RUN_TEST(test_searching);
 	/* Compile and literal */
