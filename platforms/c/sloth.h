@@ -287,6 +287,7 @@ typedef void (*F)(struct sloth_VM*);
 typedef struct sloth_PRIMITIVES {
 	CELL pz;
 	CELL last;
+	u8 frozen;
 	F* p;
 } sloth_P;
 
@@ -319,8 +320,10 @@ typedef struct sloth_VM {
 	SlothInput input;
 	SlothOutput output;
 
-	/* Pointer to array of primitives */
+	/* Primitive set (shared or owned) and replay cursor */
 	sloth_P* p;
+	CELL pnext;
+	u8 owns_p;
 
 	/* Per-VM open-file table, allocated on first use */
 	struct SlothFile* files;
@@ -342,6 +345,7 @@ typedef struct sloth_VM {
 #define SLOTH_COMPILER_NESTING         -29
 #define SLOTH_FLOAT_STACK_OVERFLOW     -44
 #define SLOTH_FLOAT_STACK_UNDERFLOW    -45
+#define SLOTH_PRIMITIVE_SET_MISMATCH   -4095
 
 /* Displacement of counted string buffer from here */
 
@@ -1069,6 +1073,15 @@ sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
             uCELL uz);
 X*
 sloth_create(size_t psize, size_t dsize, size_t usize);
+sloth_P*
+sloth_primitives_new(size_t capacity);
+void
+sloth_primitives_seal(sloth_P* p);
+void
+sloth_primitives_free(sloth_P* p);
+X*
+sloth_create_with_primitives(sloth_P* p, size_t dsize,
+                             size_t usize);
 X*
 sloth_new(void);
 void

@@ -2596,6 +2596,13 @@ sloth_empty_return_stack_(X* x) {
 
 CELL
 sloth_primitive(X* x, F f) {
+	if (x->p->frozen) {
+		if (x->pnext >= x->p->pz
+		    || x->p->p[x->pnext] != f) {
+			sloth_throw(x, SLOTH_PRIMITIVE_SET_MISMATCH);
+		}
+		return 0 - (++x->pnext);
+	}
 	assert(x->p->last < x->p->pz);
 	x->p->p[x->p->last++] = f;
 	return 0 - x->p->last;
@@ -3109,16 +3116,62 @@ sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
 	sloth_user_set(x, SLOTH_ROOT_PATH_LENGTH, 0);
 }
 
+sloth_P*
+sloth_primitives_new(size_t capacity) {
+	sloth_P* p;
+
+	p = (sloth_P*)malloc(sizeof(sloth_P));
+	if (!p) return 0;
+	p->p = (F*)malloc(sizeof(F) * capacity);
+	if (!p->p) {
+		free(p);
+		return 0;
+	}
+	p->pz = (CELL)capacity;
+	p->last = 0;
+	p->frozen = 0;
+	return p;
+}
+
+void
+sloth_primitives_seal(sloth_P* p) {
+	p->pz = p->last;
+	p->frozen = 1;
+}
+
+void
+sloth_primitives_free(sloth_P* p) {
+	if (!p) return;
+	free(p->p);
+	free(p);
+}
+
 X*
 sloth_create(size_t psize, size_t dsize,
              size_t usize) {
 	X* x;
 
 	x = (X*)malloc(sizeof(X));
-	x->p = (sloth_P*)malloc(sizeof(sloth_P));
-	x->p->p = (F*)malloc(sizeof(F) * psize);
-	x->p->last = 0;
-	x->p->pz = (CELL)psize;
+	x->p = sloth_primitives_new(psize);
+	x->pnext = 0;
+	x->owns_p = 1;
+	x->d = (uCELL)calloc(1, dsize);
+	x->u = (uCELL)calloc(1, usize);
+
+	sloth__init(x, x->d, dsize, x->u, usize);
+
+	return x;
+}
+
+X*
+sloth_create_with_primitives(sloth_P* p, size_t dsize,
+                             size_t usize) {
+	X* x;
+
+	x = (X*)malloc(sizeof(X));
+	x->p = p;
+	x->pnext = 0;
+	x->owns_p = 0;
 	x->d = (uCELL)calloc(1, dsize);
 	x->u = (uCELL)calloc(1, usize);
 
@@ -3148,8 +3201,7 @@ sloth_free(X* x) {
 	sloth_f_free_all(x);
 	free((void*)x->u);
 	free((void*)x->d);
-	free(x->p->p);
-	free(x->p);
+	if (x->owns_p) sloth_primitives_free(x->p);
 	free(x);
 }
 

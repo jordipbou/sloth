@@ -222,6 +222,22 @@ adds Sloth as a CMake subproject can set the `SLOTH_DICTIONARY_SIZE` cache
 variable before `FetchContent_MakeAvailable`. Leave it unset to keep the 512 KiB
 default.
 
+### Primitive set
+
+`sloth_create()`/`sloth_new()` give each VM its own primitive table. To share one immutable table across many VMs, build it once and freeze it:
+
+```c
+sloth_P* p = sloth_primitives_new(capacity);
+X* seed = sloth_create_with_primitives(p, dsize, usize);
+sloth_bootstrap(seed);
+/* ... the word-set bootstraps, then any host primitives ... */
+sloth_primitives_seal(p);
+/* later VMs: create with p and run the same bootstrap calls */
+sloth_primitives_free(p);
+```
+
+The host owns the capacity and must run the same registration sequence on every VM that shares the set. After sealing it is read-only and no primitives can be added. `sloth_free()` frees only a set the VM owns; shared sets are freed with `sloth_primitives_free()`.
+
 [CMake]: https://cmake.org/
 
 ## Testing

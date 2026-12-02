@@ -109,6 +109,51 @@ test_new(void) {
 	sloth_free(x2);
 }
 
+static void
+shared_custom(X* x) {
+	sloth_push(x, 1234);
+}
+
+void
+test_shared_primitives(void) {
+	sloth_P* p;
+	X* a;
+	X* b;
+	CELL xt;
+
+	p = sloth_primitives_new(512);
+	TEST_ASSERT_NOT_NULL(p);
+
+	a = sloth_create_with_primitives(p, 32767, 1024);
+	TEST_ASSERT_NOT_NULL(a);
+	sloth_bootstrap(a);
+	xt = sloth_primitive(a, &shared_custom);
+	sloth_code(a, "SHARED-CUSTOM", xt);
+
+	sloth_primitives_seal(p);
+	TEST_ASSERT_TRUE(p->frozen);
+	TEST_ASSERT_EQUAL(p->last, p->pz);
+
+	b = sloth_create_with_primitives(p, 32767, 1024);
+	TEST_ASSERT_NOT_NULL(b);
+	sloth_bootstrap(b);
+	xt = sloth_primitive(b, &shared_custom);
+	sloth_code(b, "SHARED-CUSTOM", xt);
+
+	TEST_ASSERT_TRUE(a->p == b->p);
+	TEST_ASSERT_TRUE(b->p == p);
+	TEST_ASSERT_EQUAL(p->last, b->pnext);
+
+	sloth__execute(
+	    b, sloth_get_xt(
+	           b, sloth_find_word(b, "SHARED-CUSTOM")));
+	TEST_ASSERT_EQUAL(1234, sloth_pop(b));
+
+	sloth_free(b);
+	sloth_free(a);
+	sloth_primitives_free(p);
+}
+
 /* -- Data and return stack ------------------------ */
 
 void
@@ -3951,6 +3996,7 @@ main(void) {
 	/* Sloth VM tests */
 	RUN_TEST(test_context_init);
 	RUN_TEST(test_new);
+	RUN_TEST(test_shared_primitives);
 	RUN_TEST(test_data_stack);
 	RUN_TEST(test_over_);
 	RUN_TEST(test_return_stack);
