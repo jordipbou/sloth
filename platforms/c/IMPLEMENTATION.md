@@ -12,7 +12,7 @@ uCELL u, uz;         /* user-area base + size             */
 CELL ip;             /* instruction pointer (byte address) */
 CELL s[64], sp;      /* data stack                        */
 CELL r[64], rp;      /* return stack                      */
-FCELL f[64], fp;     /* float stack (optional)            */
+FCELL f[16], fp;     /* float stack (optional)            */
 jmp_buf jmpbuf[8];   /* CATCH nesting                     */
 int jmpbuf_idx;
 SlothInput input;    /* host input hook                  */
@@ -23,7 +23,7 @@ u8 owns_p;           /* whether sloth_free frees the set  */
 struct SlothFile *files; /* per-VM open-file table        */
 ```
 
-`CELL` is `ptrdiff_t` (`uCELL` is `size_t`), so tokens/addresses are 64/32/16-bit depending on target (`sloth.h`). The dictionary and user-area bases and sizes are `uCELL`, and `sloth_create` takes `size_t` sizes; a `CELL` address is converted to a pointer through `uCELL` so high addresses survive a 16-bit cell. Defaults are 64 cells per stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, 1024)`: 512 primitive slots, a dictionary whose default is 512 KiB, 1 KiB user area (`sloth.c:2546`). `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 524288) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
+`CELL` is `ptrdiff_t` (`uCELL` is `size_t`), so tokens/addresses are 64/32/16-bit depending on target (`sloth.h`). The dictionary and user-area bases and sizes are `uCELL`, and `sloth_create` takes `size_t` sizes; a `CELL` address is converted to a pointer through `uCELL` so high addresses survive a 16-bit cell. Defaults are 64 cells for the data and return stacks and 16 for the float stack, overrideable by macros. `sloth_new()` is `sloth_create(512, SLOTH_DICTIONARY_SIZE, SLOTH_LAST_USER_VAR + sCELL)`: 512 primitive slots, a dictionary whose default is 256 KiB, and the minimum user area. `SLOTH_DICTIONARY_SIZE` is a CMake cache option (default 262144) that projects embedding Sloth can raise without changing the stack or primitive sizes; the explicit `sloth_create` argument still overrides it for one VM.
 
 Every primitive takes `X*`, so several VMs can coexist and run concurrently in one process; all mutable state belongs to an instance and no global mutable state is allowed (see `proj.sloth.org`, "Concurrent virtual machines"). The open-file table is per instance in `X.files` and is allocated on first use. The primitive set is `X.p`: `sloth_create`/`sloth_new` give each VM a private set, while a host can build one set with `sloth_primitives_new`, bootstrap the first VM, seal it with `sloth_primitives_seal`, and create the rest with `sloth_create_with_primitives`. A frozen set is read-only: every VM replays the same function pointers in registration order through its `pnext` cursor and a mismatch throws -4095. The host owns the capacity and frees a shared set with `sloth_primitives_free`; `sloth_free` frees only a set the VM owns. `ip = -1` is the "not executing" sentinel (`sloth.c:2488-2492`).
 
@@ -172,7 +172,7 @@ Source state is `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`. `SOURCE-
 
 `INCLUDED` saves input and path state, opens the file through the file layer, interprets it line by line through `REFILL`, prints file and line on an exception, then rethrows; `EVALUATE` saves/restores `IBUF`, `>IN`, `ILEN`, `SOURCE-ID` around a `CATCH`. The cwd/root path search lives in the host backend (`file_host.c`).
 
-`sloth__interpret_stream` keeps its source line in a `SLOTH_LINE_BUFFER_SIZE + 2` bytes buffer on the C stack, one per active include, so nested `INCLUDED` works without sharing state and without growing `X`; the macro defaults to 1024 and the 16-bit build uses 192. `READ-LINE` reads directly into the caller's buffer, which the standard requires to be at least `u1+2` bytes.
+`sloth__interpret_stream` keeps its source line in a `SLOTH_LINE_BUFFER_SIZE + 2` bytes buffer on the C stack, one per active include, so nested `INCLUDED` works without sharing state and without growing `X`; the macro defaults to 256 and the 16-bit build uses 192. `READ-LINE` reads directly into the caller's buffer, which the standard requires to be at least `u1+2` bytes.
 
 `sloth_run` chooses: if stdin is not a TTY, interpret stdin line by line; otherwise run the Forth `QUIT` word (`sloth.c:2691-2715`). `QUIT` (`ans.4th:1426`) empties the return stack, sets `SOURCE-ID` to 0, and loops `REFILL` / `['] INTERPRET CATCH`, printing `OK`, `Compiling`, or the exception number.
 

@@ -2,16 +2,18 @@ cmake_minimum_required(VERSION 3.17...3.30)
 project(sloth-repl LANGUAGES C)
 
 # The Rom configuration embeds the Forth runtime in the
-# executable. Debug and Release are host-file builds;
-# only Rom compiles the image.
+# executable. Debug and Release are host-file builds; only
+# Rom compiles the image.
 if(CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_CONFIGURATION_TYPES
 			"Debug;Release;RelWithDebInfo;Rom"
 			CACHE STRING "" FORCE)
 endif()
-set(CMAKE_C_FLAGS_ROM "${CMAKE_C_FLAGS_RELEASE}"
+set(CMAKE_C_FLAGS_ROM
+		"${CMAKE_C_FLAGS_RELEASE}"
 		CACHE STRING "C flags for the Rom configuration")
-set(CMAKE_CXX_FLAGS_ROM "${CMAKE_CXX_FLAGS_RELEASE}"
+set(CMAKE_CXX_FLAGS_ROM
+		"${CMAKE_CXX_FLAGS_RELEASE}"
 		CACHE STRING "C++ flags for the Rom configuration")
 set(CMAKE_EXE_LINKER_FLAGS_ROM
 		"${CMAKE_EXE_LINKER_FLAGS_RELEASE}"
@@ -24,8 +26,8 @@ option(SLOTH_BUILD_CPP
 
 # Do not open host files at runtime: the Rom image is the
 # only file source. Needs an image (SLOTH_ROM_FILES).
-option(SLOTH_NO_HOST_FILES
-			 "Disable the host file backend" OFF)
+option(SLOTH_NO_HOST_FILES "Disable the host file backend"
+			 OFF)
 
 # Embed the self-checking test scripts in the image, so the
 # Rom-only configuration can run them without host files.
@@ -136,18 +138,27 @@ set(SLOTH_ROM_FILES_DEFAULT
 		"double.4th=${SLOTH_ROM_DIR}/double.4th"
 		"transient.4th=${SLOTH_ROM_DIR}/transient.4th"
 		"debug.4th=${SLOTH_ROM_DIR}/debug.4th"
-		"theforth.net/stack/1.0.0/Stack.4th=${SLOTH_ROM_DIR}/theforth.net/stack/1.0.0/Stack.4th")
-set(SLOTH_ROM_FILES "${SLOTH_ROM_FILES_DEFAULT}"
-		CACHE STRING "Files embedded in the Rom configuration (name=path;...)")
+		"theforth.net/stack/1.0.0/Stack.4th=${SLOTH_ROM_DIR}/theforth.net/stack/1.0.0/Stack.4th"
+)
+set(SLOTH_ROM_FILES
+		"${SLOTH_ROM_FILES_DEFAULT}"
+		CACHE
+			STRING
+			"Files embedded in the Rom configuration (name=path;...)"
+)
 
 if(SLOTH_ROM_TESTS)
-	list(APPEND SLOTH_ROM_FILES
+	list(
+		APPEND
+		SLOTH_ROM_FILES
 		"rom_files.4th=${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_files.4th"
-		"marker.4th=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th")
+		"marker.4th=${CMAKE_CURRENT_SOURCE_DIR}/tests/marker.4th"
+	)
 endif()
 if(SLOTH_NO_HOST_FILES AND NOT SLOTH_ROM_FILES)
-	message(FATAL_ERROR
-		"SLOTH_NO_HOST_FILES needs an embedded image")
+	message(
+		FATAL_ERROR
+			"SLOTH_NO_HOST_FILES needs an embedded image")
 endif()
 
 set(SLOTH_ROM_C ${CMAKE_CURRENT_BINARY_DIR}/sloth_rom.c)
@@ -158,12 +169,14 @@ set(_sloth_rom_paths "")
 foreach(_entry IN LISTS SLOTH_ROM_FILES)
 	string(FIND "${_entry}" "=" _eq)
 	if(_eq LESS 0)
-		message(FATAL_ERROR "SLOTH_ROM_FILES: bad entry '${_entry}'")
+		message(
+			FATAL_ERROR "SLOTH_ROM_FILES: bad entry '${_entry}'")
 	endif()
 	math(EXPR _start "${_eq} + 1")
 	string(SUBSTRING "${_entry}" ${_start} -1 _path)
 	if(NOT EXISTS "${_path}")
-		message(FATAL_ERROR "SLOTH_ROM_FILES: missing '${_path}'")
+		message(
+			FATAL_ERROR "SLOTH_ROM_FILES: missing '${_path}'")
 	endif()
 	list(APPEND _sloth_rom_paths "${_path}")
 	string(APPEND _sloth_rom_manifest "${_entry}\n")
@@ -186,15 +199,14 @@ add_custom_command(
 					${CMAKE_CURRENT_SOURCE_DIR}/gen_rom.cmake
 	COMMENT "Generating the Rom embedded image"
 	VERBATIM)
-set_source_files_properties(${SLOTH_ROM_C} PROPERTIES GENERATED
-																									 TRUE)
+set_source_files_properties(${SLOTH_ROM_C}
+														PROPERTIES GENERATED TRUE)
 
 # Default dictionary size for sloth_new(), in bytes.
 # Projects that keep data in the Forth dictionary can raise
-# it; the default keeps the existing 512 KiB behavior for
-# every other user.
+# it; the default is 256 KiB for every other user.
 set(SLOTH_DICTIONARY_SIZE
-		524288
+		262144
 		CACHE
 			STRING
 			"Default Sloth dictionary size in bytes (sloth_new)")
@@ -211,10 +223,11 @@ endif()
 # compiled in Rom: the generated file and file_rom.c are
 # empty without SLOTH_ROM_IMAGE, so Debug and Release carry
 # no image data.
-target_sources(sloth_lib PRIVATE ${SLOTH_ROM_C}
-															 ${CMAKE_CURRENT_SOURCE_DIR}/file_rom.c)
-target_compile_definitions(sloth_lib PRIVATE
-	$<$<CONFIG:Rom>:SLOTH_ROM_IMAGE>)
+target_sources(
+	sloth_lib PRIVATE ${SLOTH_ROM_C}
+										${CMAKE_CURRENT_SOURCE_DIR}/file_rom.c)
+target_compile_definitions(
+	sloth_lib PRIVATE $<$<CONFIG:Rom>:SLOTH_ROM_IMAGE>)
 target_include_directories(
 	sloth_lib
 	PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>
@@ -323,15 +336,21 @@ add_custom_command(
 		"Copying forth2012-test-suite/ next to the sloth executable (release only)"
 )
 
-# Both copies above are POST_BUILD, so they only run when sloth is
-# relinked. Making the copied files link dependencies means editing
-# the Forth sources or the suite relinks sloth and refreshes them,
-# instead of leaving a stale runtime next to the executable.
-file(GLOB_RECURSE SLOTH_RUNTIME_FILES CONFIGURE_DEPENDS
+# Both copies above are POST_BUILD, so they only run when
+# sloth is relinked. Making the copied files link
+# dependencies means editing the Forth sources or the suite
+# relinks sloth and refreshes them, instead of leaving a
+# stale runtime next to the executable.
+file(
+	GLOB_RECURSE
+	SLOTH_RUNTIME_FILES
+	CONFIGURE_DEPENDS
 	${CMAKE_CURRENT_SOURCE_DIR}/../../4th/*
 	${CMAKE_CURRENT_SOURCE_DIR}/../../forth2012-test-suite/*)
-set_property(TARGET sloth APPEND PROPERTY LINK_DEPENDS
-	${SLOTH_RUNTIME_FILES})
+set_property(
+	TARGET sloth
+	APPEND
+	PROPERTY LINK_DEPENDS ${SLOTH_RUNTIME_FILES})
 
 if(DEFINED SLOTH_WITHOUT_FLOATING_POINT)
 	target_compile_definitions(
@@ -394,8 +413,8 @@ endif()
 # Forth suite runs next to the executable so relative paths
 # resolve in every config.
 
-# The unit tests use host temporary files, so they only
-# run when the host backend is available.
+# The unit tests use host temporary files, so they only run
+# when the host backend is available.
 if(NOT SLOTH_NO_HOST_FILES)
 	add_test(NAME sloth_unit COMMAND test_sloth)
 
@@ -457,8 +476,7 @@ add_test(
 		${CMAKE_COMMAND} -DSLOTH=$<TARGET_FILE:sloth>
 		-DWORKDIR=$<TARGET_FILE_DIR:sloth>
 		-DTESTFILE=${SLOTH_ROM_TESTFILE}
-		-DSENTINEL=ROM-TEST-DONE
-		-DOUT=sloth-rom-tests.out
+		-DSENTINEL=ROM-TEST-DONE -DOUT=sloth-rom-tests.out
 		-DRUN=$<IF:$<CONFIG:Rom>,1,0> -P
 		${CMAKE_CURRENT_SOURCE_DIR}/check_script_tests.cmake)
 

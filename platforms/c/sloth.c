@@ -3184,7 +3184,7 @@ sloth_create_with_primitives(sloth_P* p, size_t dsize,
 /* platforms/c/README.md. */
 #ifndef SLOTH_DICTIONARY_SIZE
 #if INT_MAX > 32767
-#define SLOTH_DICTIONARY_SIZE 524288
+#define SLOTH_DICTIONARY_SIZE 262144
 #else
 #define SLOTH_DICTIONARY_SIZE 32768
 #endif
@@ -3192,8 +3192,9 @@ sloth_create_with_primitives(sloth_P* p, size_t dsize,
 
 X*
 sloth_new(void) {
-	return sloth_create(512, SLOTH_DICTIONARY_SIZE,
-	                    1024);
+	return sloth_create(
+	    512, SLOTH_DICTIONARY_SIZE,
+	    (size_t)(SLOTH_LAST_USER_VAR + sCELL));
 }
 
 void

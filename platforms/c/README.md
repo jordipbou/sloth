@@ -206,8 +206,8 @@ run them without host files.
 
 ### Dictionary size
 
-`sloth_new()` allocates the Forth dictionary. Its default is 524288 bytes
-(512 KiB). A program that keeps a large amount of data in the dictionary - for
+`sloth_new()` allocates the Forth dictionary. Its default is 262144 bytes
+(256 KiB). A program that keeps a large amount of data in the dictionary - for
 example an interpreter with a dictionary-resident heap - can set
 `SLOTH_DICTIONARY_SIZE` (in bytes) at configure time:
 
@@ -219,7 +219,7 @@ cmake -S platforms/c -B build -G "Ninja Multi-Config" \
 The value is compiled into `sloth_new()`. The C API `sloth_create(psize, dsize,
 usize)` (all sizes are `size_t`) still lets an embedder choose the size explicitly, and a project that
 adds Sloth as a CMake subproject can set the `SLOTH_DICTIONARY_SIZE` cache
-variable before `FetchContent_MakeAvailable`. Leave it unset to keep the 512 KiB
+variable before `FetchContent_MakeAvailable`. Leave it unset to keep the 256 KiB
 default.
 
 ### Primitive set

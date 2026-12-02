@@ -28,7 +28,7 @@
 #include "unity.h"
 
 #ifndef SLOTH_DICTIONARY_SIZE
-#define SLOTH_DICTIONARY_SIZE 524288
+#define SLOTH_DICTIONARY_SIZE 262144
 #endif
 
 /* Size of the continuous path region between */
@@ -105,7 +105,8 @@ test_new(void) {
 	TEST_ASSERT_NOT_NULL(x2);
 	TEST_ASSERT_EQUAL(512, x2->p->pz);
 	TEST_ASSERT_EQUAL(SLOTH_DICTIONARY_SIZE, x2->dz);
-	TEST_ASSERT_EQUAL(1024, x2->uz);
+	TEST_ASSERT_EQUAL(
+	    (CELL)(SLOTH_LAST_USER_VAR + sCELL), x2->uz);
 	sloth_free(x2);
 }
 

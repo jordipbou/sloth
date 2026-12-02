@@ -270,13 +270,13 @@ typedef double DFCELL;
 #endif
 
 #ifndef SLOTH_FLOAT_STACK_SIZE
-#define SLOTH_FLOAT_STACK_SIZE 64
+#define SLOTH_FLOAT_STACK_SIZE 16
 #endif
 
 /* Maximum source line length.  The include buffer is */
 /* allocated with two extra bytes for READ-LINE. */
 #ifndef SLOTH_LINE_BUFFER_SIZE
-#define SLOTH_LINE_BUFFER_SIZE 1024
+#define SLOTH_LINE_BUFFER_SIZE 256
 #endif
 
 /* -- Virtual Machine context definition ----------- */
