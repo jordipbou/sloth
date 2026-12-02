@@ -249,7 +249,15 @@ nix-shell -p cc65 --run './cc65-build.sh'
 nix-shell -p cc65 --run 'sim65 build-cc65/sloth16'
 ```
 
-It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), a 128-slot primitive table, a 32,640-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1.5 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,529 bytes used and 15,111 free.
+It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), a 128-slot primitive table, a 31,744-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1.5 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,528 bytes used and 14,216 free.
+
+Run the Forth 2012 Core/Core-Ext suite with:
+
+```sh
+./run-tests-16.sh
+```
+
+The suite is fed over stdin (`sim65 ... -s`); sim65's argument buffer is short, so use `-s` or a short program path. The suite passes with 0 failures and leaves 2,336 bytes of dictionary free.
 
 ### Known failures
 

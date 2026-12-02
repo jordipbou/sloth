@@ -40,10 +40,11 @@ main(int argc, char** argv) {
 		return 1;
 	}
 
-	if (argc > 1) {
-		e = sloth_include(x, argv[1]);
-		if (e) {
-			printf("%s: %ld\n", argv[1], (long)e);
+	if (argc > 1 && strcmp(argv[1], "-s") == 0) {
+		sloth_interpret_stdin(x);
+	} else if (argc > 1) {
+		if (sloth_include_path(x, argv[1])) {
+			printf("%s: open failed\n", argv[1]);
 			sloth_free(x);
 			return 1;
 		}
@@ -51,8 +52,10 @@ main(int argc, char** argv) {
 
 	here = (uCELL)sloth_get(x, SLOTH_HERE);
 	used = here - x->d;
-	printf("sizeof(X)=%u dict=%u used=%u free=%u\n",
-	       (unsigned)sizeof(X), (unsigned)x->dz,
+	printf("sizeof(X)=%u cell_bits=%u cell_size=%u "
+	       "dict=%u used=%u free=%u\n",
+	       (unsigned)sizeof(X), (unsigned)CELL_BITS,
+	       (unsigned)sizeof(CELL), (unsigned)x->dz,
 	       (unsigned)used, (unsigned)(x->dz - used));
 	sloth_free(x);
 	return 0;

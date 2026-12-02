@@ -3315,6 +3315,21 @@ sloth_evaluate(X* x, const char* s) {
 	sloth_evaluate_(x);
 }
 
+/* Interpret a file by path, without the INCLUDED path */
+/* search.  Used by hosts that know the exact path. */
+int
+sloth_include_path(X* x, const char* name) {
+	SlothFid f;
+	if (sloth_f_open(x, name, (uCELL)strlen(name), "rb",
+	                 0, &f)
+	    != SLOTH_F_OK) {
+		return -1;
+	}
+	sloth__interpret_stream(x, f);
+	sloth_f_close(x, f);
+	return 0;
+}
+
 /* Helper REPL */
 
 void

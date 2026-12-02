@@ -1082,6 +1082,10 @@ int
 sloth_include(X* x, const char* f);
 void
 sloth_evaluate(X* x, const char* s);
+void
+sloth_interpret_stdin(X* x);
+int
+sloth_include_path(X* x, const char* name);
 
 /* -- Helper REPL ---------------------------------- */
 
