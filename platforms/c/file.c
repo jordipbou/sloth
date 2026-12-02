@@ -4,6 +4,8 @@
 #define SLOTH_CODE(w, f)                              \
 	sloth_code(x, w, sloth_primitive(x, &sloth_##f##_));
 
+#ifndef SLOTH_NO_FILE_WORDS
+
 /* -- File access methods -------------------------- */
 
 const char SLOTH_READ_ONLY[] = "r";
@@ -266,6 +268,8 @@ sloth_write_file_(X* x) {
 	sloth_push(x, r == SLOTH_F_OK ? 0 : -75);
 }
 
+#endif /* SLOTH_NO_FILE_WORDS */
+
 /* -- Loading scripts ------------------------------ */
 
 int
@@ -314,6 +318,8 @@ sloth_require_(X* x) {
 void
 sloth_bootstrap_file_word_set(X* x) {
 
+#ifndef SLOTH_NO_FILE_WORDS
+
 	/* -- File access methods ------------------------- */
 
 	SLOTH_CODE("BIN", bin);
@@ -342,6 +348,8 @@ sloth_bootstrap_file_word_set(X* x) {
 
 	SLOTH_CODE("WRITE-LINE", write_line);
 	SLOTH_CODE("WRITE-FILE", write_file);
+
+#endif /* SLOTH_NO_FILE_WORDS */
 
 	/* -- Loading scripts ----------------------------- */
 

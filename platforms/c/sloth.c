@@ -274,7 +274,19 @@ sloth_here(X* x) {
 }
 void
 sloth_allot(X* x, CELL v) {
-	sloth_set(x, SLOTH_HERE, sloth_here(x) + v);
+	uCELL here = (uCELL)sloth_here(x);
+	uCELL end = x->d + x->dz;
+	uCELL next = here + (uCELL)v;
+	if (v > 0) {
+		if (here > end || next < here || next > end) {
+			sloth_throw(x, -8);
+		}
+	} else if (v < 0) {
+		if (next > here || next < x->d) {
+			sloth_throw(x, -8);
+		}
+	}
+	sloth_set(x, SLOTH_HERE, (CELL)next);
 }
 CELL
 sloth_aligned(CELL a) {
@@ -293,8 +305,10 @@ sloth_allot_(X* x) {
 }
 void
 sloth_align_(X* x) {
-	sloth_set(x, SLOTH_HERE,
-	          ALIGNED(sloth_here(x), sCELL));
+	uCELL here = (uCELL)sloth_here(x);
+	uCELL next = (here + (uCELL)sCELL - 1)
+	             & ~((uCELL)sCELL - 1);
+	sloth_allot(x, (CELL)(next - here));
 }
 
 /* Moving data from stack to dictionary and */
@@ -349,21 +363,24 @@ sloth_unused_(X* x) {
 
 void
 sloth_comma(X* x, CELL v) {
-	sloth_store(x, sloth_here(x), v);
-	sloth_store(x, x->d, sloth_here(x) + sCELL);
+	CELL a = sloth_here(x);
+	sloth_allot(x, sCELL);
+	sloth_store(x, a, v);
 }
 void
 sloth_c_comma(X* x, uCHAR v) {
-	sloth_c_store(x, sloth_here(x), v);
-	sloth_store(x, x->d, sloth_here(x) + suCHAR);
+	CELL a = sloth_here(x);
+	sloth_allot(x, suCHAR);
+	sloth_c_store(x, a, v);
 }
 
 #ifndef SLOTH_WITHOUT_FLOATING_POINT
 
 void
 sloth_f_comma(X* x, FCELL v) {
-	sloth_f_store(x, sloth_here(x), v);
+	CELL a = sloth_here(x);
 	sloth_allot(x, sFCELL);
+	sloth_f_store(x, a, v);
 }
 
 #endif
@@ -577,14 +594,22 @@ sloth_f_lit_(X* x) {
 
 #endif
 
+/* Read the offset before touching ip: sloth_op advances */
+/* it, and modifying ip twice in one expression is UB. */
 void
 sloth_branch_(X* x) {
-	x->ip += sloth_op(x) - sCELL;
+	CELL o = sloth_op(x);
+	x->ip += o - sCELL;
 }
 void
 sloth_zbranch_(X* x) {
-	x->ip += sloth_pop(x) == 0 ? (sloth_op(x) - sCELL)
-	                           : sCELL;
+	CELL o;
+	if (sloth_pop(x) == 0) {
+		o = sloth_op(x);
+		x->ip += o - sCELL;
+	} else {
+		x->ip += sCELL;
+	}
 }
 
 /* -- Exceptions ----------------------------------- */
@@ -1335,7 +1360,11 @@ sloth__add_to_included_files_list(X* x, const char* a,
 	            sloth_user_get(x, SLOTH_INCLUDED_FILES));
 	sloth_user_set(x, SLOTH_INCLUDED_FILES, here);
 	sloth_comma(x, l);
-	memcpy((char*)(uCELL)sloth_here(x), a, l);
+	{
+		CELL dst = sloth_here(x);
+		sloth_allot(x, l);
+		memcpy((char*)(uCELL)dst, a, (size_t)l);
+	}
 	sloth_allot(x, l);
 	sloth_align_(x);
 }
@@ -1889,8 +1918,10 @@ sloth_environment_(X* x) {
 
 void
 sloth_f_align_(X* x) {
-	sloth_set(x, SLOTH_HERE,
-	          ALIGNED(sloth_get(x, SLOTH_HERE), sFCELL));
+	uCELL here = (uCELL)sloth_get(x, SLOTH_HERE);
+	uCELL next = (here + (uCELL)sFCELL - 1)
+	             & ~((uCELL)sFCELL - 1);
+	sloth_allot(x, (CELL)(next - here));
 }
 void
 sloth_f_aligned_(X* x) {

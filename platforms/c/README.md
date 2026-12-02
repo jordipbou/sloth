@@ -240,6 +240,17 @@ With `-DSLOTH_BUILD_CPP=ON`, CTest also registers `cpp_link` (a C++ translation 
 
 The repository-wide test scripts are described in the [main README](../../README.md#testing); they build and run the C++ mode as well.
 
+### cc65/sim6502 target
+
+The 16-bit-cell reference target is built with cc65 for `sim6502` and run with `sim65`:
+
+```sh
+nix-shell -p cc65 --run './cc65-build.sh'
+nix-shell -p cc65 --run 'sim65 build-cc65/sloth16'
+```
+
+It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), a 128-slot primitive table, a 32,640-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1.5 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,529 bytes used and 15,111 free.
+
 ### Known failures
 
 - `-0.4999E FROUND` differs from the reference suite on the C implementation; it is counted in the `sloth_forth` baseline. The Java and JavaScript implementations round half to even and pass it, so their `--test` baselines are `0`.
