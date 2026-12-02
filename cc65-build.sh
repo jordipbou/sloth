@@ -19,8 +19,11 @@ mkdir -p build-cc65
 cl65 -t sim6502 -O \
 	-DSLOTH_WITHOUT_FLOATING_POINT \
 	-DSLOTH_NO_FILE_WORDS \
-	-DSLOTH_PSIZE=128 \
-	-DSLOTH_DICTIONARY_SIZE=31744u \
+	-DSLOTH_MAX_ALLOCATION=32767 \
+	-DSLOTH_NO_MEMORY_ACCESS_WORDS \
+	-DSLOTH_SMALL_DICTIONARY_SIZE=24576u \
+	-DSLOTH_PSIZE=160 \
+	-DSLOTH_DICTIONARY_SIZE=30720u \
 	-DSLOTH_USER_AREA_SIZE=208 \
 	-DSLOTH_LINE_BUFFER_SIZE=192 \
 	-DSLOTH_STACK_SIZE=64 \
@@ -32,6 +35,7 @@ cl65 -t sim6502 -O \
 	platforms/c/sloth.c \
 	platforms/c/sloth_file.c \
 	platforms/c/file.c \
+	platforms/c/memory.c \
 	platforms/c/file_cc65.c \
 	platforms/c/main_cc65.c \
 	|| exit 1

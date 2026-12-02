@@ -1,5 +1,6 @@
 #include "sloth.h"
 #include "file.h"
+#include "memory.h"
 
 #ifndef SLOTH_PSIZE
 #define SLOTH_PSIZE 256
@@ -11,6 +12,10 @@
 
 #ifndef SLOTH_USER_AREA_SIZE
 #define SLOTH_USER_AREA_SIZE 1024
+#endif
+
+#ifndef SLOTH_SMALL_DICTIONARY_SIZE
+#define SLOTH_SMALL_DICTIONARY_SIZE 24576
 #endif
 
 #ifndef SLOTH_CC65_ROOT
@@ -27,10 +32,18 @@ main(int argc, char** argv) {
 	CELL e;
 	uCELL here, used;
 
-	x = sloth_create(SLOTH_PSIZE, SLOTH_DICTIONARY_SIZE,
-	                 SLOTH_USER_AREA_SIZE);
+	if (argc > 1 && strcmp(argv[1], "-m") == 0) {
+		x = sloth_create(SLOTH_PSIZE,
+		                 SLOTH_SMALL_DICTIONARY_SIZE,
+		                 SLOTH_USER_AREA_SIZE);
+	} else {
+		x = sloth_create(SLOTH_PSIZE,
+		                 SLOTH_DICTIONARY_SIZE,
+		                 SLOTH_USER_AREA_SIZE);
+	}
 	sloth_bootstrap(x);
 	sloth_bootstrap_file_word_set(x);
+	sloth_bootstrap_memory_word_set(x);
 	sloth_set_root_path(x, SLOTH_CC65_ROOT);
 
 	e = sloth_include(x, SLOTH_ANS);
@@ -40,7 +53,9 @@ main(int argc, char** argv) {
 		return 1;
 	}
 
-	if (argc > 1 && strcmp(argv[1], "-s") == 0) {
+	if (argc > 1
+	    && (strcmp(argv[1], "-s") == 0
+	        || strcmp(argv[1], "-m") == 0)) {
 		sloth_interpret_stdin(x);
 	} else if (argc > 1) {
 		if (sloth_include_path(x, argv[1])) {

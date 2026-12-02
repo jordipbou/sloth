@@ -36,8 +36,9 @@ count() {
 run_suite() {
 	name=$1
 	suite=$2
+	flag=${3:--s}
 	out=build-cc65/$name.out
-	timeout 3600 sim65 build-cc65/sloth16 -s < "$suite" > "$out" 2>&1
+	timeout 3600 sim65 build-cc65/sloth16 "$flag" < "$suite" > "$out" 2>&1
 	rc=$?
 	if [ "$rc" -ne 0 ]; then
 		echo "$name: sim65 exited $rc" >&2
@@ -67,17 +68,22 @@ for f in prelimtest.fth tester.fr core.fr coreplustest.fth \
 	cat "$S/$f" >> "$suite" || fail=1
 done
 cat build-cc65/report.tail >> "$suite"
-run_suite core "$suite"
+run_suite core "$suite" -s
 
 for f in exceptiontest.fth localstest.fth doubletest.fth \
-         toolstest.fth searchordertest.fth stringtest.fth; do
+         toolstest.fth searchordertest.fth stringtest.fth \
+         memorytest.fth; do
 	name=${f%.fth}
+	case $f in
+	memorytest.fth) flag=-m ;; # needs heap, not dictionary
+	*) flag=-s ;;
+	esac
 	suite=build-cc65/suite-$name.fth
 	cat "$S/tester.fr" build-cc65/core-defs.fth \
 	    "$S/utilities.fth" "$S/errorreport.fth" "$S/$f" \
 	    > "$suite" || fail=1
 	cat build-cc65/report.tail >> "$suite"
-	run_suite "$name" "$suite"
+	run_suite "$name" "$suite" "$flag"
 done
 
 exit $fail

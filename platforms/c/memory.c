@@ -2,45 +2,100 @@
 
 /* -- Locals words --------------------------------- */
 
+/* cc65's malloc returns odd addresses; the standard */
+/* requires a cell-aligned address, so store the malloc */
+/* pointer and the requested size in two cells just */
+/* before the aligned address. */
+#define SLOTH_ALLOC_HEADER (2 * sCELL)
+
+#ifndef SLOTH_MAX_ALLOCATION
+#define SLOTH_MAX_ALLOCATION ((uCELL) - 1)
+#endif
+
+static uCELL
+sloth_alloc_aligned(uCELL p) {
+	return (p + SLOTH_ALLOC_HEADER + (uCELL)sCELL - 1)
+	       & ~((uCELL)sCELL - 1);
+}
+
+static int
+sloth_alloc_fits(uCELL n) {
+	return n <= SLOTH_MAX_ALLOCATION
+	       && n <= ((uCELL)-1)
+	                   - (SLOTH_ALLOC_HEADER
+	                      + (uCELL)sCELL - 1);
+}
+
 void
 sloth_allocate_(X* x) {
-	void* ptr;
+	uCELL n, p, a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	ptr = malloc((uCELL)sloth_pop(x));
-	if (ptr) {
-		sloth_push(x, (CELL)(uCELL)ptr);
-		sloth_push(x, 0);
-	} else {
+	n = (uCELL)sloth_pop(x);
+	if (!sloth_alloc_fits(n)) {
 		sloth_push(x, 0);
 		sloth_push(x, -59);
+		return;
 	}
+	p = (uCELL)malloc(n + SLOTH_ALLOC_HEADER
+	                  + (uCELL)sCELL - 1);
+	if (!p) {
+		sloth_push(x, 0);
+		sloth_push(x, -59);
+		return;
+	}
+	a = sloth_alloc_aligned(p);
+	((CELL*)(uCELL)a)[-2] = (CELL)p;
+	((CELL*)(uCELL)a)[-1] = (CELL)n;
+	sloth_push(x, (CELL)a);
+	sloth_push(x, 0);
 }
 
 void
 sloth_free_(X* x) {
+	CELL a;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
-	free((void*)(uCELL)sloth_pop(x));
+	a = sloth_pop(x);
+	free((void*)(uCELL)((CELL*)(uCELL)a)[-2]);
 	sloth_push(x, 0);
 }
 
 void
 sloth_resize_(X* x) {
-	CELL u;
-	void *addr, *ptr;
+	uCELL n, p, np, na, old, off;
+	CELL a;
 	if (!sloth__check_data_stack(x, 2, 1)) return;
-	u = sloth_pop(x);
-	addr = (void*)(uCELL)sloth_pop(x);
-	ptr = realloc(addr, (uCELL)u);
-	if (ptr) {
-		sloth_push(x, (CELL)(uCELL)ptr);
-		sloth_push(x, 0);
-	} else {
-		sloth_push(x, (CELL)(uCELL)addr);
+	n = (uCELL)sloth_pop(x);
+	a = sloth_pop(x);
+	p = (uCELL)((CELL*)(uCELL)a)[-2];
+	old = (uCELL)((CELL*)(uCELL)a)[-1];
+	if (!sloth_alloc_fits(n)) {
+		sloth_push(x, a);
 		sloth_push(x, -61);
+		return;
 	}
+	np = (uCELL)realloc((void*)p, n + SLOTH_ALLOC_HEADER
+	                                  + (uCELL)sCELL
+	                                  - 1);
+	if (!np) {
+		sloth_push(x, a);
+		sloth_push(x, -61);
+		return;
+	}
+	na = sloth_alloc_aligned(np);
+	off = (uCELL)a - p;
+	if (na != np + off) {
+		memmove((void*)(uCELL)na, (void*)(uCELL)(np + off),
+		        (size_t)(old < n ? old : n));
+	}
+	((CELL*)(uCELL)na)[-2] = (CELL)np;
+	((CELL*)(uCELL)na)[-1] = (CELL)n;
+	sloth_push(x, (CELL)na);
+	sloth_push(x, 0);
 }
 
 /* -- Special memory access words proposal --------- */
+
+#ifndef SLOTH_NO_MEMORY_ACCESS_WORDS
 
 void
 sloth_b_fetch_(X* x) {
@@ -112,6 +167,8 @@ sloth_x_store_(X* x) {
 	memcpy((void*)(uCELL)a, &v, sizeof(v));
 }
 
+#endif /* SLOTH_NO_MEMORY_ACCESS_WORDS */
+
 /* == Bootstrapping ================================ */
 
 void
@@ -125,6 +182,8 @@ sloth_bootstrap_memory_word_set(X* x) {
 	           sloth_primitive(x, &sloth_free_));
 	sloth_code(x, "RESIZE",
 	           sloth_primitive(x, &sloth_resize_));
+
+#ifndef SLOTH_NO_MEMORY_ACCESS_WORDS
 
 	/* -- Special memory proposal words --------------- */
 
@@ -146,4 +205,6 @@ sloth_bootstrap_memory_word_set(X* x) {
 		sloth_code(x, "X!",
 		           sloth_primitive(x, &sloth_x_store_));
 	}
+
+#endif /* SLOTH_NO_MEMORY_ACCESS_WORDS */
 }
