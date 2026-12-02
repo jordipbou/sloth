@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the Forth 2012 core suite on the cc65/sim6502 target.
+# Runs the Forth 2012 suite on the cc65/sim6502 target.
 # Needs nix-shell and the cc65 package.  See README "Testing".
 
 set -u
@@ -15,43 +15,70 @@ fi
 nix-shell -p cc65 --run '
 set -u
 fail=0
+S=forth2012-test-suite/src
 
 sh ./cc65-build.sh || exit 1
 
-# Concatenate the word-set tests the 16-bit profile builds.
+# The optional word-set tests need the tester harness and the
+# constants core.fr defines, but running the whole core suite
+# first leaves too little dictionary for them.  Keep a minimal
+# preamble and run each optional file in its own VM.
+head -n 106 "$S/core.fr" > build-cc65/core-defs.fth
+printf "\nREPORT-ERRORS\nCR .( Forth tests completed ) CR CR\n" \
+	> build-cc65/report.tail
+
+count() {
+	incorrect=$(grep -a -c "INCORRECT RESULT" "$1" || true)
+	wrong=$(grep -a -c "WRONG NUMBER OF RESULTS" "$1" || true)
+	echo $(( incorrect + wrong ))
+}
+
+run_suite() {
+	name=$1
+	suite=$2
+	out=build-cc65/$name.out
+	timeout 3600 sim65 build-cc65/sloth16 -s < "$suite" > "$out" 2>&1
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		echo "$name: sim65 exited $rc" >&2
+		fail=1
+	fi
+	if ! grep -a -q "cell_bits=16 cell_size=2" "$out"; then
+		echo "$name: CELL_BITS/sizeof(CELL) assertion failed" >&2
+		fail=1
+	fi
+	if ! grep -a -q "Forth tests completed" "$out"; then
+		echo "$name: suite did not complete" >&2
+		fail=1
+	fi
+	n=$(count "$out")
+	if [ "$n" -ne 0 ]; then
+		echo "$name: $n failures" >&2
+		fail=1
+	else
+		echo "$name: 0 failures"
+	fi
+}
+
 suite=build-cc65/suite-core.fth
 : > "$suite"
 for f in prelimtest.fth tester.fr core.fr coreplustest.fth \
          utilities.fth errorreport.fth coreexttest.fth; do
-	cat "forth2012-test-suite/src/$f" >> "$suite" || fail=1
+	cat "$S/$f" >> "$suite" || fail=1
 done
-printf "\nREPORT-ERRORS\nCR .( Forth tests completed ) CR CR\n" >> "$suite"
+cat build-cc65/report.tail >> "$suite"
+run_suite core "$suite"
 
-out=build-cc65/suite-core.out
-timeout 3600 sim65 build-cc65/sloth16 -s < "$suite" > "$out" 2>&1
-rc=$?
-if [ "$rc" -ne 0 ]; then
-	echo "sim65 exited $rc" >&2
-	fail=1
-fi
-
-if ! grep -a -q "cell_bits=16 cell_size=2" "$out"; then
-	echo "CELL_BITS/sizeof(CELL) assertion failed" >&2
-	fail=1
-fi
-if ! grep -a -q "Forth tests completed" "$out"; then
-	echo "Forth suite did not complete" >&2
-	fail=1
-fi
-
-incorrect=$(grep -a -c "INCORRECT RESULT" "$out" || true)
-wrong=$(grep -a -c "WRONG NUMBER OF RESULTS" "$out" || true)
-if [ "${incorrect:-0}" -ne 0 ] || [ "${wrong:-0}" -ne 0 ]; then
-	echo "Forth suite: $incorrect incorrect, $wrong wrong" >&2
-	fail=1
-else
-	echo "Forth suite: 0 failures"
-fi
+for f in exceptiontest.fth localstest.fth doubletest.fth \
+         toolstest.fth searchordertest.fth stringtest.fth; do
+	name=${f%.fth}
+	suite=build-cc65/suite-$name.fth
+	cat "$S/tester.fr" build-cc65/core-defs.fth \
+	    "$S/utilities.fth" "$S/errorreport.fth" "$S/$f" \
+	    > "$suite" || fail=1
+	cat build-cc65/report.tail >> "$suite"
+	run_suite "$name" "$suite"
+done
 
 exit $fail
 ' || exit 1

@@ -257,7 +257,7 @@ Run the Forth 2012 Core/Core-Ext suite with:
 ./run-tests-16.sh
 ```
 
-The suite is fed over stdin (`sim65 ... -s`); sim65's argument buffer is short, so use `-s` or a short program path. The suite passes with 0 failures and leaves 2,336 bytes of dictionary free.
+The suite is fed over stdin (`sim65 ... -s`); sim65's argument buffer is short, so use `-s` or a short program path. The harness runs the Core/Core-Ext suite, then Exception, Locals, Double, Tools, Search-Order and String each in its own VM run with a minimal preamble (stacking them exhausts the 16-bit dictionary). All pass with 0 failures; the core suite leaves 2,336 bytes of dictionary free. Memory-Allocation is not built yet.
 
 ### Known failures
 
