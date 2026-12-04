@@ -105,7 +105,10 @@ run "C++32: ctest Release" 300 "ctest --test-dir $cpp32 -C Release --output-on-f
 
 echo "== Java =="
 if timeout 60 powershell.exe -NoProfile -Command "java -version" >/dev/null 2>&1; then
-	run "Java: tests" 1800 "robocopy '$src\platforms\java' '$jbuild\platforms\java' /E /XD build .gradle /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\4th' '$jbuild\4th' /E /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\forth2012-test-suite' '$jbuild\forth2012-test-suite' /E /NFL /NDL /NJH /NJS /NP | Out-Null; Set-Location '$jbuild\platforms\java'; .\gradlew.bat test; \$t = \$LASTEXITCODE; .\gradlew.bat run --args=--test; \$r = \$LASTEXITCODE; if (\$t) { exit \$t } else { exit \$r }"
+	# --no-daemon avoids the intermittent stall where the Gradle daemon
+	# keeps the PowerShell wrapper alive after the Java build; 600 s is
+	# enough for a cold single-use daemon.
+	run "Java: tests" 600 "robocopy '$src\platforms\java' '$jbuild\platforms\java' /E /XD build .gradle /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\4th' '$jbuild\4th' /E /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy '$src\forth2012-test-suite' '$jbuild\forth2012-test-suite' /E /NFL /NDL /NJH /NJS /NP | Out-Null; Set-Location '$jbuild\platforms\java'; .\gradlew.bat --no-daemon test; \$t = \$LASTEXITCODE; .\gradlew.bat --no-daemon run --args=--test; \$r = \$LASTEXITCODE; if (\$t) { exit \$t } else { exit \$r }"
 else
 	echo "java not found on the Windows PATH; skipping Java tests" >&2
 fi
