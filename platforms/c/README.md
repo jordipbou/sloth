@@ -143,28 +143,12 @@ For single-config generators, the executable is normally located directly under 
 
 When building the Windows version from a WSL checkout, use the `wsl.localhost` UNC path when invoking CMake from Windows.
 
-For example, if the repository is located at:
-
-```text
-\\wsl.localhost\NixOS\home\jordi\factory\sloth
-```
-
-open PowerShell in:
+For example, if the repository is at `\\wsl.localhost\<distro>\<path>\sloth`, open PowerShell in its `platforms\c` directory and configure with a Windows build directory:
 
 ```powershell
-cd \\wsl.localhost\NixOS\home\jordi\factory\sloth\platforms\c
-```
-
-and configure:
-
-```powershell
-cmake -S . -B C:\build -G "Ninja Multi-Config"
-```
-
-Then build normally:
-
-```powershell
-cmake --build C:\build --config Release
+cd \\wsl.localhost\<distro>\<path>\sloth\platforms\c
+cmake -S . -B <build-dir> -G "Ninja Multi-Config"
+cmake --build <build-dir> --config Release
 ```
 
 **Do not use the older `\\wsl$\...` path when generating Ninja build files.** The `$` character is interpreted by Ninja and can result in a `bad $-escape` error.
@@ -258,11 +242,11 @@ The repository-wide test scripts are described in the [main README](../../README
 
 ### cc65/sim6502 target
 
-The 16-bit-cell reference target is built with cc65 for `sim6502` and run with `sim65`:
+The 16-bit-cell reference target is built with cc65 for `sim6502` and run with `sim65`. Install cc65 and put `cl65` and `sim65` on `PATH`:
 
 ```sh
-nix-shell -p cc65 --run './cc65-build.sh'
-nix-shell -p cc65 --run 'sim65 build-cc65/sloth16'
+./cc65-build.sh
+sim65 build-cc65/sloth16
 ```
 
 It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), `SLOTH_NO_MEMORY_ACCESS_WORDS` (`ALLOCATE`/`FREE`/`RESIZE` stay; the non-ANS `B@`/`W@`/`L@`/`X@` words do not), a 160-slot primitive table, a 30,720-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,565 bytes used and 13,155 free.

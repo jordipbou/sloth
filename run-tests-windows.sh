@@ -6,15 +6,17 @@
 # SLOTH_WINDOWS_STEP_TIMEOUT to an integer to override all step
 # timeouts (useful to exercise the reporting).
 #
-# The C build lives on a Windows path (C:/build/sloth) because the
-# Windows tools do not handle //wsl.localhost paths well as build
-# directories; the source is read through the wsl.localhost UNC path.
+# The C build lives on a Windows path because the Windows tools do not
+# handle //wsl.localhost paths well as build directories; the source is
+# read through the wsl.localhost UNC path. Set SLOTH_WINDOWS_BUILD_DIR
+# and SLOTH_WINDOWS_JAVA_BUILD_DIR to choose the build directories; the
+# Rom-only and C++ directories default to <build>-romonly and <build>-cpp.
 #
 # Java cannot run from a UNC working directory (Gradle refuses it),
 # so platforms/java, 4th/ and forth2012-test-suite/ are copied to
-# C:\build\sloth-java and run there.
+# SLOTH_WINDOWS_JAVA_BUILD_DIR and run there.
 #
-# See README.md "Testing" and ~/hub/org/ref.knowledge.org.
+# See README.md "Testing".
 
 set -u
 
@@ -22,8 +24,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
 src=$(wslpath -w "$here")
-build='C:/build/sloth'
-jbuild='C:\build\sloth-java'
+build=${SLOTH_WINDOWS_BUILD_DIR:?set SLOTH_WINDOWS_BUILD_DIR to a Windows build directory}
+romonly=${SLOTH_WINDOWS_ROMONLY_BUILD_DIR:-${build}-romonly}
+cpp=${SLOTH_WINDOWS_CPP_BUILD_DIR:-${build}-cpp}
+jbuild=${SLOTH_WINDOWS_JAVA_BUILD_DIR:?set SLOTH_WINDOWS_JAVA_BUILD_DIR to a Windows Java build directory}
 
 fail=0
 failed=''
@@ -70,16 +74,16 @@ run "C: ctest Debug" 300 "ctest --test-dir $build -C Debug --output-on-failure"
 run "C: ctest Release" 300 "ctest --test-dir $build -C Release --output-on-failure"
 run "C: build Rom" 900 "cmake --build $build --config Rom"
 run "C: ctest Rom" 300 "ctest --test-dir $build -C Rom --output-on-failure"
-run "C(no host): configure" 600 "cmake -S '$src/platforms/c' -B C:/build/sloth-romonly -G 'Ninja Multi-Config' -DSLOTH_NO_HOST_FILES=ON -DSLOTH_ROM_TESTS=ON"
-run "C(no host): build Rom" 900 "cmake --build C:/build/sloth-romonly --config Rom"
-run "C(no host): ctest Rom" 300 "ctest --test-dir C:/build/sloth-romonly -C Rom --output-on-failure"
+run "C(no host): configure" 600 "cmake -S '$src/platforms/c' -B $romonly -G 'Ninja Multi-Config' -DSLOTH_NO_HOST_FILES=ON -DSLOTH_ROM_TESTS=ON"
+run "C(no host): build Rom" 900 "cmake --build $romonly --config Rom"
+run "C(no host): ctest Rom" 300 "ctest --test-dir $romonly -C Rom --output-on-failure"
 
 echo "== C++ =="
-run "C++: configure" 600 "cmake -S '$src/platforms/c' -B C:/build/sloth-cpp -G 'Ninja Multi-Config' -DSLOTH_BUILD_CPP=ON"
-run "C++: build Debug" 900 "cmake --build C:/build/sloth-cpp --config Debug"
-run "C++: build Release" 900 "cmake --build C:/build/sloth-cpp --config Release"
-run "C++: ctest Debug" 300 "ctest --test-dir C:/build/sloth-cpp -C Debug --output-on-failure"
-run "C++: ctest Release" 300 "ctest --test-dir C:/build/sloth-cpp -C Release --output-on-failure"
+run "C++: configure" 600 "cmake -S '$src/platforms/c' -B $cpp -G 'Ninja Multi-Config' -DSLOTH_BUILD_CPP=ON"
+run "C++: build Debug" 900 "cmake --build $cpp --config Debug"
+run "C++: build Release" 900 "cmake --build $cpp --config Release"
+run "C++: ctest Debug" 300 "ctest --test-dir $cpp -C Debug --output-on-failure"
+run "C++: ctest Release" 300 "ctest --test-dir $cpp -C Release --output-on-failure"
 
 echo "== Java =="
 if timeout 60 powershell.exe -NoProfile -Command "java -version" >/dev/null 2>&1; then

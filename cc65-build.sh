@@ -1,8 +1,7 @@
 #!/bin/sh
-# Builds the cc65/sim6502 reference target.  Run inside
-# nix-shell -p cc65, then run the result with
-# `sim65 build-cc65/sloth16 [file]`.  The root path is
-# ".", so run sim65 from the repository root.
+# Builds the cc65/sim6502 reference target.  Requires cl65 on PATH.
+# Run the result with `sim65 build-cc65/sloth16 [file]`.  The root path
+# is ".", so run sim65 from the repository root.
 
 set -u
 
@@ -10,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
 if ! command -v cl65 >/dev/null 2>&1; then
-	echo "cl65 not found; run inside nix-shell -p cc65" >&2
+	echo "cl65 not found; install cc65 and put cl65 on PATH" >&2
 	exit 1
 fi
 

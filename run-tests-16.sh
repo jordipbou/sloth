@@ -1,19 +1,22 @@
 #!/bin/sh
 # Runs the Forth 2012 suite on the cc65/sim6502 target.
-# Needs nix-shell and the cc65 package.  See README "Testing".
+# Needs cc65 (cl65 and sim65) on PATH. See README.md "Testing".
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
-if ! command -v nix-shell >/dev/null 2>&1; then
-	echo "nix-shell not found; the cc65 toolchain needs it" >&2
+if ! command -v cl65 >/dev/null 2>&1; then
+	echo "cl65 not found; install cc65 and put cl65 on PATH" >&2
 	exit 1
 fi
 
-nix-shell -p cc65 --run '
-set -u
+if ! command -v sim65 >/dev/null 2>&1; then
+	echo "sim65 not found; install cc65 and put sim65 on PATH" >&2
+	exit 1
+fi
+
 fail=0
 S=forth2012-test-suite/src
 
@@ -86,7 +89,9 @@ for f in exceptiontest.fth localstest.fth doubletest.fth \
 	run_suite "$name" "$suite" "$flag"
 done
 
-exit $fail
-' || exit 1
+if [ "$fail" -ne 0 ]; then
+	echo "Some 16-bit tests failed." >&2
+	exit 1
+fi
 
 echo "All 16-bit tests passed."

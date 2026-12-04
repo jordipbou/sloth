@@ -13,6 +13,9 @@ cd "$here"
 
 fail=0
 
+echo "== Repository boundary =="
+./check-repo-boundary.sh || fail=1
+
 echo "== C =="
 cmake -S platforms/c -B build -G "Ninja Multi-Config" || fail=1
 cmake --build build --config Debug || fail=1

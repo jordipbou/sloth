@@ -33,4 +33,4 @@ The repository-wide test scripts are described in the [main README](../../README
 ## Notes
 
 - The `4th/` directory is added to the application resources (`build.gradle`), so `ans.4th` is available at runtime.
-- From WSL, Gradle cannot run from a UNC working directory. `run-tests-windows.sh` copies `platforms/java`, `4th/` and `forth2012-test-suite/` to `C:\build\sloth-java` and runs the tests there.
+- From WSL, Gradle cannot run from a UNC working directory. `run-tests-windows.sh` copies `platforms/java`, `4th/` and `forth2012-test-suite/` to the Windows directory set by `SLOTH_WINDOWS_JAVA_BUILD_DIR` and runs the tests there.
