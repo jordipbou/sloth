@@ -8,7 +8,7 @@ The portable core is ISO C89 and must compile as C++ (C++11+). Features that can
 
 The portable core uses only C89 headers and integer types: `i8`/`u8`/`i16`/`u16`/`i32`/`u32` from `sloth.h`, `CELL` as `ptrdiff_t` and `uCELL` as `size_t`. `<stdint.h>` is not included.
 
-The Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets are C89. File and Facility are platform layers: File requires the desktop host; Facility's keyboard/time words use the host input/output hooks and the platform sleep. `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`, so they appear on 64-bit cells and are absent on 32/16-bit cells.
+The Core, Core Ext, Exception, Double, Locals, Memory-Allocation, Programming-Tools, Search-Order, String and Floating word sets are C89. File and Facility are platform layers: File uses the file layer, backed by the host filesystem or an embedded image; Facility's keyboard/time words use the host input/output hooks and the platform sleep. `X@`/`X!` are optional and are registered only when `CELL_BITS == 64`, so they appear on 64-bit cells and are absent on 32/16-bit cells.
 
 The desktop build defines `SLOTH_DESKTOP` and supplies the POSIX/Windows host layer. A bare-metal build omits it, includes only C89 headers, and must install `sloth_set_input`/`sloth_set_output` and pass an explicit root path to `sloth_set_root_path`.
 
@@ -249,7 +249,7 @@ The 16-bit-cell reference target is built with cc65 for `sim6502` and run with `
 sim65 build-cc65/sloth16
 ```
 
-It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), `SLOTH_NO_MEMORY_ACCESS_WORDS` (`ALLOCATE`/`FREE`/`RESIZE` stay; the non-ANS `B@`/`W@`/`L@`/`X@` words do not), a 160-slot primitive table, a 30,720-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,565 bytes used and 13,155 free.
+It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), `SLOTH_NO_MEMORY_ACCESS_WORDS` (`ALLOCATE`/`FREE`/`RESIZE` stay; the non-ANS `B@`/`W@`/`L@`/`X@` words do not), a 160-slot primitive table, a 30,720-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,564 bytes used and 13,156 free.
 
 Run the Forth 2012 Core/Core-Ext suite with:
 

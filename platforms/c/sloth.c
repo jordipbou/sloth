@@ -448,11 +448,11 @@ sloth_get_name_addr(X* x, CELL w) {
 }
 
 /* Header structure: */
-/* Link CELL					@ NT XT CELL						@ NT + sCELL */
-/* Wordlist CELL			@ NT + 2*sCELL Flags uCHAR					@ */
-/* NT + 3*sCELL Namelen uCHAR				@ NT + 3*sCELL + */
-/* suCHAR Name uCHAR*namelen	@ NT + 3*sCELL + */
-/* 2*suCHAR */
+/* +0          link    previous header (0 = end) */
+/* +sCELL      xt      execution token */
+/* +2*sCELL    flags   uCHAR */
+/* +2*sCELL+1  namelen uCHAR */
+/* +2*sCELL+2  name    namelen bytes, then padding to cell alignment */
 
 CELL
 sloth_header(X* x, CELL n, CELL l) {
@@ -1547,19 +1547,17 @@ sloth_create_name_(X* x) {
 
 /* CREATE parses the next word in the input buffer, */
 /* creates a new header for it and then compiles */
-/* some code. The compiled code is 5 CELLS long and */
-/* has a RIP instruction with a displacement of 5 */
-/* CELLS and three EXIT instructions. The RIP */
+/* some code. The compiled code is 4 CELLS long and */
+/* has a RIP instruction with a displacement of 4 */
+/* CELLS and two EXIT instructions. The RIP */
 /* instruction will load onto the stack the address */
 /* after the last EXIT instruction. That's the */
 /* address used by created words. The first EXIT */
 /* instruction exists to be replaced with a call to */
 /* the DOES> part if CREATE DOES> is used and also */
-/* returns after pushing the vlaue address if no */
-/* DOES> part has been called. The next EXIT is */
-/* there to return after calling the DOES> part. The */
-/* last EXIT represents the function to call in case */
-/* of using TO. */
+/* returns after pushing the value address if no */
+/* DOES> part has been called. The second EXIT is */
+/* there to return after calling the DOES> part. */
 void
 sloth_create_(X* x) {
 	CELL addr;

@@ -22,8 +22,8 @@ do([...]) -> executes host functions chained
 The VM keeps two typed hooks, declared in `platforms/c/sloth.h`:
 
 ```c
-int32_t input (X* x, int op);        /* KEY, KEY?, EKEY, EKEY? */
-int32_t output(X* x, int op, uint8_t c); /* EMIT, EMIT? */
+typedef i32 (*SlothInput)(struct sloth_VM* x, int op);      /* KEY, KEY?, EKEY, EKEY? */
+typedef i32 (*SlothOutput)(struct sloth_VM* x, int op, u8 c); /* EMIT, EMIT? */
 ```
 
 Input operations are `SLOTH_IO_KEY_READ` (returns a byte),

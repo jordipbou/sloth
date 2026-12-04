@@ -40,14 +40,14 @@ Every primitive takes `X*`, so several VMs can coexist and run concurrently in o
 Every word is a header in the dictionary, linked into a wordlist:
 
 ```
-+0   link    previous header (absolute address, 0 = end)
-+8   xt      execution token
-+16  flags   uCHAR: bit0 hidden, bit1 immediate
-+17  namelen uCHAR
-+18  name    namelen bytes, then padding to cell alignment
++0          link    previous header (absolute address, 0 = end)
++sCELL       xt      execution token
++2*sCELL     flags   uCHAR: bit0 hidden, bit1 immediate
++2*sCELL+1   namelen uCHAR
++2*sCELL+2   name    namelen bytes, then padding to cell alignment
 ```
 
-The code starts immediately after the aligned name; the header's `xt` is that address (`sloth_header`, `sloth.c:333-348`). Note the block comment at `sloth.c:322-331` is stale: it still mentions a per-header wordlist cell and different offsets; the code is authoritative.
+The code starts immediately after the aligned name; the header's `xt` is that address (`sloth_header`).
 
 A wordlist is simply a cell holding the head pointer. `CURRENT` and each `CONTEXT[n]` store the address of such a cell (`sloth.c:277-283`, `sloth__search_word` at 684-706). Lookup is:
 
@@ -137,7 +137,7 @@ There is no opcode enum; the VM knows only the primitives, of which these are st
 | `(CSTRING)` | counted string, padded | same for `C"`-style literals |
 | `(QUOTATION)` | inline byte distance | push body address and jump over it |
 
-The branch formula in `sloth_branch_` is `x->ip += sloth_op(x) - sCELL`: `ip` has already advanced past the displacement cell, and the displacement convention is `target − address_of_displacement_cell`, so the two corrections cancel to `ip = target` (`sloth.c:440-445`). The same expression relies on `sloth_op`'s write to `ip` being evaluated before the compound assignment reads it — correct in practice on the compilers used, but formally an unsequenced read/write of `x->ip`.
+The branch formula in `sloth_branch_` reads the offset first and then applies it: `CELL o = sloth_op(x); x->ip += o - sCELL`. `ip` has already advanced past the displacement cell, and the displacement convention is `target − address_of_displacement_cell`, so the two corrections cancel to `ip = target` (`sloth.c:597-602`).
 
 ## 7. Compilation and defining words
 
@@ -150,7 +150,7 @@ All compilation is in the primitives, in Forth-idiomatic style: build tokens wit
 - `POSTPONE`: immediate words are compiled directly; normal words become `LITERAL xt` + `COMPILE,` (`sloth.c:1265-1286`).
 - `COMPILE,` is just `,` of an xt (`sloth.c:734`, `1288`).
 - `LITERAL` emits `(LIT)` and the value (`sloth.c:736-742`).
-- `CREATE` emits the 4-cell prologue `(RIP), 4*sCELL, EXIT, EXIT` (`sloth.c:1293-1317`). Executing it pushes the body address, then returns. The comment above it says 5 cells and three `EXIT`s; the code emits 4 and two, and `>BODY` in `ans.4th` is `4 CELLS +`, which matches the code, not the comment.
+- `CREATE` emits the 4-cell prologue `(RIP), 4*sCELL, EXIT, EXIT` (`sloth.c:1533-1546`). Executing it pushes the body address, then returns; `>BODY` in `ans.4th` is `4 CELLS +`.
 - `DOES>` compiles `LITERAL body-xt`, `(DOES)`, `EXIT`; at runtime `(DOES)` patches the first `EXIT` of the most recently created word with the does-body xt, i.e. self-modifying threaded code (`sloth.c:1330-1350`).
 - User variables are ordinary threaded words: header, then `(LIT) (u+d) EXIT`, i.e. they push their user-area address (`sloth.c:2200-2205`).
 - `[: ... ;]` compiles a quotation. `STATE` is used as a signed nesting counter: positive while compiling a definition, negative while compiling a top-level quotation, and `;]` compiles `EXIT`, patches the skip distance, restores `(LATESTXT)` and `STATE` (`sloth.c:752-791`). At interpret level the body address is left on the stack.
@@ -213,8 +213,7 @@ The design reason is in `proj.sloth.org`: keeping indices on the return stack wo
 - **Unchecked data-stack writes in places.** `push`/`pop` do not check; primitives call `sloth__check_data_stack` individually, and some internal paths push without it.
 - **No memory protection.** `@ !` dereference arbitrary pointers; only the dictionary's `HERE`/size is tracked, via `UNUSED`.
 - **Single memory block.** `proj.sloth.org` lists multiple memory blocks as a TODO; today the model is one contiguous block.
-- **Stale comments.** The header layout comment and the `CREATE` cell-count comment no longer match the code; the code and `>BODY` agree with each other.
-- **Two sequence points of subtlety** in branch dispatch as noted above, and `sloth_eval`'s "run until this frame returns" contract, which is what makes nested `EXECUTE`/`EVALUATE` work without C recursion.
+- **Run-until-return contract.** `sloth_eval`'s "run until this frame returns" contract is what makes nested `EXECUTE`/`EVALUATE` work without C recursion.
 
 ## 13. C89 core, platform layers and C++
 
