@@ -36,7 +36,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
       - name: Run Linux suite
-        run: nix-shell -p cmake ninja gcc gnumake jdk21 nodejs_22 git diffutils --run './run-tests.sh'
+        run: |
+          nix-shell -p cmake ninja gcc gnumake jdk21 nodejs_22 git diffutils --run '
+            export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+            ./run-tests.sh
+          '
 
   linux32:
     name: Linux 32-bit
@@ -109,7 +113,7 @@ jobs:
 
   windows:
     name: Windows 64/32-bit
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - name: Use LF line endings
