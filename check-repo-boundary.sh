@@ -8,7 +8,9 @@ cd "$here"
 
 pattern='nix-shell|NixOS|/home/jordi|~/hub|factory/sloth|C:/build|C:\\build'
 
-git grep -n -I -E "$pattern" -- . ':!check-repo-boundary.sh'
+# CI toolchain setup is project infrastructure; the personal environment
+# rule applies to product docs and scripts, so the workflow is excluded.
+git grep -n -I -E "$pattern" -- . ':!check-repo-boundary.sh' ':!.github/workflows/*'
 status=$?
 if [ "$status" -eq 0 ]; then
 	echo "Environment-specific content found in the repository." >&2

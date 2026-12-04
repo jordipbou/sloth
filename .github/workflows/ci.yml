@@ -1,0 +1,174 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux64:
+    name: Linux 64-bit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('platforms/java/**/*.gradle*', 'platforms/java/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: Run Linux suite
+        run: nix-shell -p cmake ninja gcc gnumake jdk21 nodejs_22 git diffutils --run './run-tests.sh'
+
+  linux32:
+    name: Linux 32-bit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Run 32-bit suite
+        run: nix-shell -p pkgsCross.gnu32.stdenv.cc cmake ninja git --run './run-tests-32.sh'
+
+  sixteen:
+    name: 16-bit cc65
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Run 16-bit suite
+        run: nix-shell -p cc65 --run './run-tests-16.sh'
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platforms/js/package-lock.json
+      - name: Install browser test dependency
+        run: npm ci --prefix platforms/js
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Run browser suite
+        run: nix-shell -p chromium nodejs_22 --run './run-tests-web.sh'
+
+  arm:
+    name: 32-bit ARM MCU
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Run ARM suite
+        run: nix-shell -p gcc-arm-embedded cmake qemu --run './run-tests-arm.sh'
+
+  windows:
+    name: Windows 64/32-bit
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: C 64-bit
+        shell: bash
+        run: |
+          set -e
+          cmake -S platforms/c -B build64 -G "Visual Studio 17 2022" -A x64
+          cmake --build build64 --config Debug
+          cmake --build build64 --config Release
+          cmake --build build64 --config Rom
+          ctest --test-dir build64 -C Debug --output-on-failure
+          ctest --test-dir build64 -C Release --output-on-failure
+          ctest --test-dir build64 -C Rom --output-on-failure
+      - name: C++ 64-bit
+        shell: bash
+        run: |
+          set -e
+          cmake -S platforms/c -B build64cpp -G "Visual Studio 17 2022" -A x64 -DSLOTH_BUILD_CPP=ON
+          cmake --build build64cpp --config Debug
+          cmake --build build64cpp --config Release
+          ctest --test-dir build64cpp -C Debug --output-on-failure
+          ctest --test-dir build64cpp -C Release --output-on-failure
+      - name: C 32-bit
+        shell: bash
+        run: |
+          set -e
+          cmake -S platforms/c -B build32 -G "Visual Studio 17 2022" -A Win32
+          cmake --build build32 --config Debug
+          cmake --build build32 --config Release
+          cmake --build build32 --config Rom
+          ctest --test-dir build32 -C Debug --output-on-failure
+          ctest --test-dir build32 -C Release --output-on-failure
+          ctest --test-dir build32 -C Rom --output-on-failure
+      - name: C++ 32-bit
+        shell: bash
+        run: |
+          set -e
+          cmake -S platforms/c -B build32cpp -G "Visual Studio 17 2022" -A Win32 -DSLOTH_BUILD_CPP=ON
+          cmake --build build32cpp --config Debug
+          cmake --build build32cpp --config Release
+          ctest --test-dir build32cpp -C Debug --output-on-failure
+          ctest --test-dir build32cpp -C Release --output-on-failure
+      - name: Java
+        shell: pwsh
+        run: |
+          Set-Location platforms/java
+          .\gradlew.bat --no-daemon test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\gradlew.bat --no-daemon run --args=--test
+          exit $LASTEXITCODE
+
+  matrix:
+    name: Platform matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check platform matrix
+        run: ./check-platform-matrix.sh

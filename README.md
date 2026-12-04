@@ -119,6 +119,8 @@ Run the entry point for your target. Each builds and runs its suites and reports
 
 For a single platform, its known failures and the exact suites it runs are documented in its README: [C](platforms/c/README.md#testing), [Java](platforms/java/README.md#testing), [JavaScript](platforms/js/README.md#testing), [bash](platforms/bash/README.md).
 
+CI (`.github/workflows/ci.yml`) runs the verified targets and `check-platform-matrix.sh` on every push and pull request.
+
 ---
 
 ## License
