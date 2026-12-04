@@ -91,7 +91,7 @@ The matrix is authoritative for platform status. A target is verified when a nam
 | Linux 64-bit desktop/server | [C/C++](platforms/c/README.md), [Java](platforms/java/README.md), [JavaScript](platforms/js/README.md) | CTest; JUnit/`--test`; `node --test`/`--test` | verified |
 | Linux 32-bit | [C/C++](platforms/c/README.md) | `run-tests-32.sh`, Debug/Release/Rom | verified |
 | Android | [Java](platforms/java/README.md) | no Android module, manifest or instrumentation | unproven |
-| Web | [JavaScript](platforms/js/README.md) | Node host only; no browser host or test | unproven |
+| Web | [JavaScript](platforms/js/README.md) | browser host + in-memory FS; full Forth 2012 suite via `run-tests-web.sh` | verified |
 | 32-bit MCU | [C](platforms/c/README.md) | no target | unproven |
 | 16-bit MCU | [C](platforms/c/README.md) (cc65/sim6502) | `run-tests-16.sh`, `sim65`; not hardware | verified on simulator |
 | macOS | [C](platforms/c/README.md) | mentioned in the C README; no run; not a target | unproven |
@@ -110,6 +110,7 @@ Run the entry point for your target. Each builds and runs its suites and reports
 | Windows (from WSL) | `./run-tests-windows.sh` (set `SLOTH_WINDOWS_BUILD_DIR` and `SLOTH_WINDOWS_JAVA_BUILD_DIR`) |
 | 32-bit C build | `./run-tests-32.sh` (needs an i686 cross compiler, CMake and Ninja) |
 | 16-bit cc65/sim6502 build | `./run-tests-16.sh` (needs cc65) |
+| Web (headless browser) | `./run-tests-web.sh` (needs Playwright and Chromium) |
 
 `run-tests.sh` first runs `check-repo-boundary.sh` (the repository boundary), then the C unit tests and Forth 2012 suite through CTest (`c89_core`, the Rom and no-host configurations, and the C++ targets with `SLOTH_BUILD_CPP=ON`), then Java JUnit and `--test`, then JavaScript `node --test` and `--test` plus the C-vs-JS differential. `SLOTH_TEST_BASH=1` adds the slow bash self-tests and the C-vs-bash differential. The `sloth_forth` baseline is 1 for the default build (the `-0.4999E FROUND` case) and 0 without floating point; Java and JavaScript are at 0.
 

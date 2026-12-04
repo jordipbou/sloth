@@ -6,6 +6,10 @@
   "type": "module",
   "description": "JavaScript platform for the Sloth Forth engine",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:web": "playwright test web/browser.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }
