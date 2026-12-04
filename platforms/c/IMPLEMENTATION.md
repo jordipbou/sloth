@@ -79,7 +79,7 @@ So a colon definition is a sequence of cells, each either a negative primitive n
 - **One cell per instruction.** The instruction stream is an array of `CELL`s in the dictionary.
 - **Primitives are token indices** into a C function-pointer table and are dispatched indirectly through it.
 - **Secondary words are direct pointers** to their token stream, so there is no code-field indirection for them.
-- Dispatch is a per-token sign test plus an indirect C call, not a `switch` loop, computed goto, inline cache, or native compilation.
+- Dispatch is a per-token sign test plus an indirect C call, not a `switch` loop, computed goto, or inline cache.
 
 The whole inner interpreter is `sloth.c:350-390`:
 
@@ -119,7 +119,7 @@ Consequences of that design:
 - **Code is not relocatable.** Positive tokens are absolute addresses; there is no image save/load path.
 - `sloth_eval` can also run a primitive directly (`q < 0`) without starting the loop; that is the host's entry point.
 
-The C port has **only** this threaded interpreter. The word-to-native compilation mentioned in `proj.sloth.org` is the JS/ZeppOS execution mode, not part of the C VM.
+The C port has **only** this threaded interpreter.
 
 ## 6. The instruction set (the "bytecode")
 

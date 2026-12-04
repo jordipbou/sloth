@@ -1,6 +1,6 @@
 # Sloth in JavaScript
 
-JavaScript implementation for web, server and embedded JS interpreters. It uses memory "blocks" for the [continuous address space](../README.md#memory-model).
+JavaScript implementation for web, server and embedded JS interpreters. It uses memory "blocks" for the [continuous address space](../../README.md#memory-model).
 
 ## Usage
 

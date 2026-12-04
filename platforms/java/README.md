@@ -1,6 +1,6 @@
 # Sloth in Java
 
-Java implementation for Android, WearOS and use as a Java scripting language. It uses memory "blocks" for the [continuous address space](../README.md#memory-model).
+Java implementation for Android, WearOS and use as a Java scripting language. It uses memory "blocks" for the [continuous address space](../../README.md#memory-model).
 
 ## Requirements
 

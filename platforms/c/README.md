@@ -1,6 +1,6 @@
 # Sloth in C
 
-Portable C89 + C++ source-compatible implementation for MCUs, desktop, server and use as a C/C++ scripting language. It uses real native pointers and direct memory access for the [continuous address space](../README.md#memory-model).
+Portable C89 + C++ source-compatible implementation for MCUs, desktop, server and use as a C/C++ scripting language. It uses real native pointers and direct memory access for the [continuous address space](../../README.md#memory-model).
 
 The portable core is ISO C89 and must compile as C++ (C++11+). Features that cannot be expressed in both are optional or isolated in the platform layer; a better implementation may be added when it makes sense, but it must be optional or conditional on the compiler/target.
 
