@@ -37,7 +37,7 @@ jobs:
             ${{ runner.os }}-gradle-
       - name: Run Linux suite
         run: |
-          nix-shell -p cmake ninja gcc gnumake jdk21 nodejs_22 git diffutils --run '
+          nix-shell -p cmake ninja gcc gnumake jdk17 nodejs_22 git diffutils --run '
             export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
             ./run-tests.sh
           '
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
           cache: gradle
       - name: C 64-bit
         shell: pwsh
