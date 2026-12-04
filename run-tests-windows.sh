@@ -27,6 +27,8 @@ src=$(wslpath -w "$here")
 build=${SLOTH_WINDOWS_BUILD_DIR:?set SLOTH_WINDOWS_BUILD_DIR to a Windows build directory}
 romonly=${SLOTH_WINDOWS_ROMONLY_BUILD_DIR:-${build}-romonly}
 cpp=${SLOTH_WINDOWS_CPP_BUILD_DIR:-${build}-cpp}
+build32=${SLOTH_WINDOWS_BUILD32_DIR:-${build}-32}
+cpp32=${SLOTH_WINDOWS_CPP32_BUILD_DIR:-${build}-32-cpp}
 jbuild=${SLOTH_WINDOWS_JAVA_BUILD_DIR:?set SLOTH_WINDOWS_JAVA_BUILD_DIR to a Windows Java build directory}
 
 fail=0
@@ -84,6 +86,22 @@ run "C++: build Debug" 900 "cmake --build $cpp --config Debug"
 run "C++: build Release" 900 "cmake --build $cpp --config Release"
 run "C++: ctest Debug" 300 "ctest --test-dir $cpp -C Debug --output-on-failure"
 run "C++: ctest Release" 300 "ctest --test-dir $cpp -C Release --output-on-failure"
+
+echo "== C (32-bit) =="
+run "C32: configure" 900 "cmake -S '$src/platforms/c' -B $build32 -G 'Visual Studio 16 2019' -A Win32"
+run "C32: build Debug" 1200 "cmake --build $build32 --config Debug"
+run "C32: build Release" 1200 "cmake --build $build32 --config Release"
+run "C32: ctest Debug" 300 "ctest --test-dir $build32 -C Debug --output-on-failure"
+run "C32: ctest Release" 300 "ctest --test-dir $build32 -C Release --output-on-failure"
+run "C32: build Rom" 1200 "cmake --build $build32 --config Rom"
+run "C32: ctest Rom" 300 "ctest --test-dir $build32 -C Rom --output-on-failure"
+
+echo "== C++ (32-bit) =="
+run "C++32: configure" 900 "cmake -S '$src/platforms/c' -B $cpp32 -G 'Visual Studio 16 2019' -A Win32 -DSLOTH_BUILD_CPP=ON"
+run "C++32: build Debug" 1200 "cmake --build $cpp32 --config Debug"
+run "C++32: build Release" 1200 "cmake --build $cpp32 --config Release"
+run "C++32: ctest Debug" 300 "ctest --test-dir $cpp32 -C Debug --output-on-failure"
+run "C++32: ctest Release" 300 "ctest --test-dir $cpp32 -C Release --output-on-failure"
 
 echo "== Java =="
 if timeout 60 powershell.exe -NoProfile -Command "java -version" >/dev/null 2>&1; then

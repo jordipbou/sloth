@@ -7,14 +7,25 @@ sloth_stdin_is_tty(void);
 #endif
 
 /* C89 NaN/Inf detection (IEEE 754 assumed) */
-#define SLOTH_F_NAN()    (0.0 / 0.0)
+#ifndef SLOTH_WITHOUT_FLOATING_POINT
+static FCELL
+sloth_f_nan(void) {
+	volatile FCELL zero = 0.0;
+	return zero / zero;
+}
+#define SLOTH_F_NAN()    sloth_f_nan()
+#endif
 #define SLOTH_F_ISNAN(x) ((x) != (x))
 #define SLOTH_F_ISINF(x)                              \
 	(!SLOTH_F_ISNAN(x) && (x) - (x) != 0.0)
 
-#ifdef WINDOWS
+#if defined(WINDOWS) && defined(_WIN64)
 #define SLOTH_CELL_FMT    "%lld"
-#define SLOTH_CELL_ARG(v) (v)
+#if defined(__clang__) || defined(__GNUC__)
+#define SLOTH_CELL_ARG(v) (__extension__ (long long)(v))
+#else
+#define SLOTH_CELL_ARG(v) ((long long)(v))
+#endif
 #else
 #define SLOTH_CELL_FMT    "%ld"
 #define SLOTH_CELL_ARG(v) ((long)(v))

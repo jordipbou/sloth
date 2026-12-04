@@ -259,6 +259,25 @@ Run the Forth 2012 Core/Core-Ext suite with:
 
 The suite is fed over stdin; sim65's argument buffer is short, so use `-s` (default dictionary) or `-m` (small dictionary for allocation tests) rather than a long path. The harness runs the Core/Core-Ext suite, then Exception, Locals, Double, Tools, Search-Order, String and Memory-Allocation each in its own VM run with a minimal preamble (stacking them exhausts the 16-bit dictionary). Memory-Allocation uses `-m` so the heap has room for `ALLOCATE`. All pass with 0 failures; the core suite leaves 1,275 bytes of dictionary free.
 
+### 32-bit ARM Cortex-M3 (QEMU)
+
+The 32-bit MCU reference target is built for QEMU's `mps2-an385` board (Cortex-M3) with `arm-none-eabi-gcc` and run with `qemu-system-arm`:
+
+```sh
+./arm-build.sh
+qemu-system-arm -M mps2-an385 -cpu cortex-m3 -nographic -semihosting-config enable=on,target=native -kernel build-arm/sloth-arm.elf
+```
+
+`arm-build.sh` embeds `ans.4th` and its dependencies in a ROM image, disables floating point and the ANS FILE word set, and uses the in-image file backend. The target boots `ans.4th`, runs the Forth smoke test `2 3 + .`, and prints `SLOTH-ARM-OK`; the full word-set suite is a follow-up.
+
+Run the target and its smoke test with:
+
+```sh
+./run-tests-arm.sh
+```
+
+It needs `arm-none-eabi-gcc`, `cmake` and `qemu-system-arm` on `PATH`.
+
 ### Known failures
 
 - `-0.4999E FROUND` differs from the reference suite on the C implementation; it is counted in the `sloth_forth` baseline. The Java and JavaScript implementations round half to even and pass it, so their `--test` baselines are `0`.

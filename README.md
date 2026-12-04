@@ -70,7 +70,7 @@ Forth is the only language that fulfills all four.
 Each platform implements the Sloth VM and loads the Forth sources from `4th/` unchanged. Build, run and test instructions live in the platform's own README.
 
 - `4th/` — the common Forth layer (`ans.4th`, `tools.4th`, ...), shared by every platform.
-- [`platforms/c/`](platforms/c/README.md) — C89 + C++ VM and bootstrap for verified desktop/server targets and the cc65/sim6502 16-bit profile; 32-bit MCU is aspirational.
+- [`platforms/c/`](platforms/c/README.md) — C89 + C++ VM and bootstrap for verified desktop/server targets, the cc65/sim6502 16-bit profile and the QEMU Cortex-M3 32-bit profile.
 - [`platforms/java/`](platforms/java/README.md) — Java VM and bootstrap for the JVM; Android/WearOS are aspirational.
 - [`platforms/js/`](platforms/js/README.md) — JavaScript VM and bootstrap for Node; browser and embedded JS are aspirational.
 - [`platforms/bash/`](platforms/bash/README.md) — self-contained bash VM and bootstrap, educational reference only (not a target); experimental and slow.
@@ -87,16 +87,18 @@ The matrix is authoritative for platform status. A target is verified when a nam
 | --- | --- | --- | --- |
 | Windows 64-bit desktop | [C/C++](platforms/c/README.md), [Java](platforms/java/README.md) | Windows CTest 6/6 and 8/8; JUnit and `--test` | verified |
 | Windows 64-bit desktop | [JavaScript](platforms/js/README.md) | no Windows Node run; Linux Node only | unproven |
-| Windows 32-bit desktop | [C/C++](platforms/c/README.md) | no build or test | unproven |
+| Windows 32-bit desktop | [C/C++](platforms/c/README.md) | VS 2019 Win32; Debug/Release/Rom | verified |
 | Linux 64-bit desktop/server | [C/C++](platforms/c/README.md), [Java](platforms/java/README.md), [JavaScript](platforms/js/README.md) | CTest; JUnit/`--test`; `node --test`/`--test` | verified |
 | Linux 32-bit | [C/C++](platforms/c/README.md) | `run-tests-32.sh`, Debug/Release/Rom | verified |
 | Android | [Java](platforms/java/README.md) | no Android module, manifest or instrumentation | unproven |
 | Web | [JavaScript](platforms/js/README.md) | browser host + in-memory FS; full Forth 2012 suite via `run-tests-web.sh` | verified |
-| 32-bit MCU | [C](platforms/c/README.md) | no target | unproven |
+| 32-bit MCU | [C](platforms/c/README.md) | Cortex-M3 QEMU `mps2-an385`; boot + smoke via `run-tests-arm.sh` | verified on simulator (smoke) |
 | 16-bit MCU | [C](platforms/c/README.md) (cc65/sim6502) | `run-tests-16.sh`, `sim65`; not hardware | verified on simulator |
 | macOS | [C](platforms/c/README.md) | mentioned in the C README; no run; not a target | unproven |
 
 `bash` ([README](platforms/bash/README.md)) is an educational reference, not a target; it is not counted in the matrix.
+
+The 32-bit MCU row is a boot + smoke check; the full word-set suite is a follow-up.
 
 ---
 
@@ -110,6 +112,7 @@ Run the entry point for your target. Each builds and runs its suites and reports
 | Windows (from WSL) | `./run-tests-windows.sh` (set `SLOTH_WINDOWS_BUILD_DIR` and `SLOTH_WINDOWS_JAVA_BUILD_DIR`) |
 | 32-bit C build | `./run-tests-32.sh` (needs an i686 cross compiler, CMake and Ninja) |
 | 16-bit cc65/sim6502 build | `./run-tests-16.sh` (needs cc65) |
+| 32-bit MCU (QEMU) | `./run-tests-arm.sh` (needs arm-none-eabi-gcc, CMake and qemu-system-arm) |
 | Web (headless browser) | `./run-tests-web.sh` (needs Playwright and Chromium) |
 
 `run-tests.sh` first runs `check-repo-boundary.sh` (the repository boundary), then the C unit tests and Forth 2012 suite through CTest (`c89_core`, the Rom and no-host configurations, and the C++ targets with `SLOTH_BUILD_CPP=ON`), then Java JUnit and `--test`, then JavaScript `node --test` and `--test` plus the C-vs-JS differential. `SLOTH_TEST_BASH=1` adds the slow bash self-tests and the C-vs-bash differential. The `sloth_forth` baseline is 1 for the default build (the `-0.4999E FROUND` case) and 0 without floating point; Java and JavaScript are at 0.

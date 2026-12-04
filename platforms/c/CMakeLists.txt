@@ -44,10 +44,12 @@ function(sloth_strict_c target)
 		PROPERTIES C_STANDARD 90
 							 C_STANDARD_REQUIRED ON
 							 C_EXTENSIONS OFF)
-	target_compile_options(
-		${target}
-		PRIVATE $<$<COMPILE_LANGUAGE:C>:-pedantic-errors -Wall
-						-Wextra -fno-common>)
+	if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+		target_compile_options(
+			${target}
+			PRIVATE $<$<COMPILE_LANGUAGE:C>:-pedantic-errors -Wall
+							-Wextra -fno-common>)
+	endif()
 endfunction()
 
 # Make compilation fail if the standard is not enforced
@@ -76,8 +78,10 @@ if(WIN32)
 	add_compile_definitions(_CRT_SECURE_NO_WARNINGS
 													_CRT_NONSTDC_NO_DEPRECATE)
 
-	if(CMAKE_C_COMPILER_ID STREQUAL "Clang")
+	if(CMAKE_SIZEOF_VOID_P EQUAL 8)
 		add_compile_definitions(_AMD64_)
+	else()
+		add_compile_definitions(_X86_)
 	endif()
 
 	set(CMAKE_MSVC_RUNTIME_LIBRARY
