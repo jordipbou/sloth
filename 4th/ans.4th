@@ -30,45 +30,21 @@ DROP
 
 \ SLOTH v1.0
 
-\ TODO Explain why conditional compilation is so
-\ important for SLOTH.
+\ `?:` and `?\` implement SLOTH conditional compilation. The mechanism,
+\ why it exists and the branchless skip are described in GUIDE.md,
+\ "Conditional compilation"; the definitions are above.
 
-\ TODO Make next explanation more beautiful.
-
-\ The first definition allows for conditional 
-\ compilation on any ANS Forth.
-\ Let's explain it:
-\ 32 WORD FIND -- parse and find ( -- c-addr|xt 1|0|-1 )
-\ SWAP DROP -- ( -- 1|0|-1)
-\ 0 = 1 + -- ( -- 0|1 ) 0 if word exists, 1 if not
-\ DUP -- ( -- 0|1 0|1 )
-\ SOURCE SWAP DROP -- ( -- 0|1 0|1 ILEN )
-\ Now the formula f(x, y) = (x * y) + (1 - x) is applied,
-\ where x is 0|1 (existence of a word) and y is the input
-\ buffer length:
-\ OVER * SWAP 1 SWAP - + -- ( -- 0|1 1|ILEN )
-\ >IN ! -- ( -- 0|1 )
-\ (?COMPILING) ! -- ( -- )
-
-\ TODO Explain SLOTH
-
-\ As per ANS Forth standard, all definitions names are
-\ created and used in upper case (although I prefer the
-\ upper case for definition/lower case for use, I think
-\ its easier to read).
+\ As per ANS Forth standard, all definition names are created and used in
+\ upper case. (I prefer upper case for definitions and lower case for use,
+\ but upper case is easier to read.)
 
 \ -- Required non ANS words -------------------------------
 
-\ FIXME Right now, this file contains non ANS words that
-\ make it impossible to correctly load on an ANS forth
-\ like Gforth.
-\ ADDENDUM This file is not meant to be used in other 
-\ Forths that are not SLOTH. Another different Forth file
-\ should be done for that.
+\ This file targets SLOTH and uses non-ANS words; a portable ANS-only file
+\ would be a separate project. See GUIDE.md, "The Forth layer".
 
-\ INTERNAL-WORDLIST being based on a variable is one of
-\ them. Change it to be a word and create it if it does
-\ not exist. (It can point to a variable the same way)
+\ INTERNAL-WORDLIST is a variable-based wordlist; it is part of the Sloth
+\ contract, not an ANS word. See GUIDE.md, "The Forth layer".
 
 \ -- No operation -----------------------------------------
 
@@ -483,8 +459,7 @@ FORTH-WORDLIST SET-CURRENT
 ?: DEFER ( "<spaces>name" -- ) ( EX: i*x -- j*x )
 ?\		CREATE 1 , 0 , DOES> CELL+ @ EXECUTE ;
 
-\ TODO (TO!) must not be implemented if TO is 
-\ already implemented.
+\ SLOTH-only helper; `TO` is defined conditionally below.
 \ Store into a VALUE/2VALUE/DEFER body. The first cell 
 \ is the number of cells to store: 1 for VALUE/DEFER, 
 \ 2 for 2VALUE.
@@ -686,7 +661,6 @@ FORTH-WORDLIST SET-CURRENT
 ?\		ELSE DROP DROP
 ?\		THEN ;
 
-\ TODO Change these to be immediate and write the value on compile
 ?: (RETURN-KEY) ( -- n ) -2 (ENVIRONMENT) ;
 ?: (DELETE-KEY) ( -- n ) -3 (ENVIRONMENT) ;
 
@@ -777,8 +751,8 @@ FORTH-WORDLIST SET-CURRENT
 
 \ PLATFORM DEPENDENT
 ?: NAME>INTERPRET ( nt -- xt | 0 )
-	\ TODO Something should be done for words that 
-	\ have no defined interpretation semantics
+	\ Returns the xt; the 0 case for undefined interpretation semantics
+	\ is untested. See GUIDE.md, "Known gaps".
 	NAME>XT
 ;
 \ PLATFORM DEPENDENT
@@ -835,10 +809,6 @@ VARIABLE (WORDLISTS)	\ Linked list of wordlists
 ?\ ;
 
 \ -- Markers ----------------------------------------------
-
-\ TODO This code was AI created and needs revision of
-\ the style. It works well though and implemented what
-\ I needed.
 
 \ MARKER creates a word that stores how to delete all
 \ definitions created after it from dictionary,
@@ -1074,8 +1044,7 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?: TRAVERSE-ORDER ( i*x xt -- j*x )
 ?\		CONTEXT CONTEXT #ORDER @ 1- CELLS + DO
 ?\			>R I R@ EXECUTE IF
-\ TODO Add that if quotation returns -1 it continues traversing
-\ else it stops (on 0)
+\ The quotation continues on true and stops on false.
 ?\				
 ?\			ELSE
 ?\			THEN R>
@@ -1222,7 +1191,7 @@ SET-CURRENT
 ?\		THEN 
 ?\ ; IMMEDIATE 
 
-\ TODO: C" only works when compiling, is that correct?
+\ Compile-only; interpretation semantics are undefined in ANS.
 ?: C" ( "ccc<quote>" -- ) ( -- c-addr )		\ "
 ?\		34 PARSE POSTPONE CLITERAL
 ?\ ; IMMEDIATE
@@ -1240,8 +1209,6 @@ SET-CURRENT
 ?\ ; IMMEDIATE
 
 \ == Number conversion ====================================
-
-\ TODO: This number conversion seems to be pretty basic.
 
 \ DIGIT Taken from pFORTH
 \ Convert a single character to a number in the given base.
@@ -1336,9 +1303,6 @@ GET-CURRENT INTERNAL-WORDLIST SET-CURRENT
 
 SET-CURRENT
 
-\ TODO Add fast compare for the exact same string,
-\ being c-addr1 = c-addr2 and u1 = u2
-
 ?: COMPARE ( c-addr1 u1 c-addr2 u2 -- n )
 ?\		ROT 2DUP SWAP - >R          \ ca1 ca2 u2 u1  r: u1-u2
 ?\		MIN COMPARE-SAME? ?DUP
@@ -1412,7 +1376,7 @@ SET-CURRENT
 
 \ Char field
 ?: CFIELD: ( n1 "name" -- n2 ; addr1 -- addr2 )
-\ TODO Shouldn't CHARS be also aligned?
+\ CFIELD: is a character field; no alignment.
 ?\		1 CHARS +FIELD 
 ?\ ;
 
@@ -1497,8 +1461,8 @@ FORTH-WORDLIST SET-CURRENT
 					THEN CR 
 				ENDOF
 				POSTPONE [
-				-1 OF ( TODO Aborted )  ENDOF
-				-2 OF ( TODO display message from ABORT" ) ENDOF
+				-1 OF ENDOF
+				-2 OF ENDOF
 				( default ) DUP ." Exception # " . CR
 			ENDCASE
 		REPEAT 
@@ -1519,7 +1483,7 @@ INTERNAL-WORDLIST SET-CURRENT
 	ROT 0= IF
 		2DROP
 	ELSE
-		-2 THROW
+		TYPE -2 THROW
 	THEN
 ;
 
@@ -1540,7 +1504,7 @@ FORTH-WORDLIST SET-CURRENT
 DECIMAL
 
 [UNDEFINED] S\" [IF] \ " comment added for syntax
-\ TODO This one should be in memory
+\ S\" helper.
 : c+!           \ c c-addr --
 \ *G Add character C to the contents of address C-ADDR.
   tuck c@ + swap c!

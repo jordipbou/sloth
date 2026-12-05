@@ -39,6 +39,9 @@ Sloth is three layers:
 The Forth layer is common to all VM+bootstrap implementations.
 The current VM and bootstrap implementations all are derived from the C89 implementation because it's easier to maintain.
 
+For the narrative walkthrough from VM to port, see [GUIDE.md](GUIDE.md); the
+exact C reference is [platforms/c/IMPLEMENTATION.md](platforms/c/IMPLEMENTATION.md).
+
 ---
 
 ## Memory model
