@@ -1441,7 +1441,6 @@ public class Sloth {
 	void _and_() { int v = pop(); push(pop() & v); }
 	void _invert_() { push(~pop()); }
 	void _l_shift_() { int n = pop(); push(pop() << n); }
-	void _minus_() { int n = pop(); push(pop() - n); }
 	void _plus_() { int n = pop(); push(pop() + n); }
 	void _r_shift_() { int n = pop(); push(pop() >>> n); }
 	void _star_() { int n = pop(); push(pop() * n); }
@@ -2185,7 +2184,6 @@ public class Sloth {
 		code("INVERT", primitive((vm) -> vm._invert_()));
 		code("AND", primitive((vm) -> vm._and_()));
 		code("LSHIFT", primitive((vm) -> vm._l_shift_()));
-		code("-", primitive((vm) -> vm._minus_()));
 		code("+", primitive((vm) -> vm._plus_()));
 		code("RSHIFT", primitive((vm) -> vm._r_shift_()));
 		code("*", primitive((vm) -> vm._star_()));

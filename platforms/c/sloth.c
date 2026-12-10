@@ -690,13 +690,6 @@ sloth_l_shift_(X* x) {
 	sloth_push(x, sloth_pop(x) << n);
 }
 void
-sloth_minus_(X* x) {
-	CELL a;
-	if (!sloth__check_data_stack(x, 2, 1)) return;
-	a = sloth_pop(x);
-	sloth_push(x, sloth_pop(x) - a);
-}
-void
 sloth_plus_(X* x) {
 	CELL a;
 	if (!sloth__check_data_stack(x, 2, 1)) return;
@@ -2735,8 +2728,6 @@ sloth_bootstrap_kernel(X* x) {
 	           sloth_primitive(x, &sloth_and_));
 	sloth_code(x, "LSHIFT",
 	           sloth_primitive(x, &sloth_l_shift_));
-	sloth_code(x, "-",
-	           sloth_primitive(x, &sloth_minus_));
 	sloth_code(x, "+", sloth_primitive(x, &sloth_plus_));
 	sloth_code(x, "RSHIFT",
 	           sloth_primitive(x, &sloth_r_shift_));

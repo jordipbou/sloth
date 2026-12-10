@@ -40,8 +40,6 @@ test('kernel arithmetic', () => {
   const x = newVm();
   x.evaluate('1 2 +');
   assert.equal(x.pop(), 3);
-  x.evaluate('10 3 -');
-  assert.equal(x.pop(), 7);
   x.evaluate('6 7 *');
   assert.equal(x.pop(), 42);
   x.evaluate('-5');

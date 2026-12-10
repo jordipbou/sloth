@@ -398,12 +398,6 @@ p_l_shift() {
   local r=$(( ${S[sp-1]} << n )); (( r &= 0xFFFFFFFF )); (( r >= 0x80000000 )) && (( r -= 0x100000000 ))
   S[sp-1]=$r
 }
-p_minus() {
-  check_data 2 1 || return 0
-  local v=${S[sp-1]}; ((sp--))
-  local r=$(( ${S[sp-1]} - v )); (( r &= 0xFFFFFFFF )); (( r >= 0x80000000 )) && (( r -= 0x100000000 ))
-  S[sp-1]=$r
-}
 p_plus() {
   check_data 2 1 || return 0
   local v=${S[sp-1]}; ((sp--))
@@ -1639,7 +1633,6 @@ bootstrap() {
   code INVERT p_invert
   code AND p_and
   code LSHIFT p_l_shift
-  code '-' p_minus
   code '+' p_plus
   code RSHIFT p_r_shift
   code '*' p_star

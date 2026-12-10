@@ -743,69 +743,6 @@ public class SlothTest {
 	}
 
 	@Test
-	public void test_minus_() {
-		sloth.push(0);
-		sloth.push(5);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(-5, sloth.pop());
-
-		sloth.push(5);
-		sloth.push(0);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(5, sloth.pop());
-
-		sloth.push(0);
-		sloth.push(-5);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(5, sloth.pop());
-	
-		sloth.push(-5);
-		sloth.push(0);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(-5, sloth.pop());
-
-		sloth.push(1);
-		sloth.push(2);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(-1, sloth.pop());
-
-		sloth.push(1);
-		sloth.push(-2);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(3, sloth.pop());
-
-		sloth.push(-1);
-		sloth.push(2);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(-3, sloth.pop());
-
-		sloth.push(-1);
-		sloth.push(-2);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(1, sloth.pop());
-
-		sloth.push(0);
-		sloth.push(1);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(-1, sloth.pop());
-	
-		sloth.push(MIDUINTplus1);
-		sloth.push(1);
-		sloth._minus_();
-		assertEquals(1, sloth.sp);
-		assertEquals(MIDUINT, sloth.pop());
-	}
-
-	@Test
 	public void test_plus_() {
 		sloth.push(0);
 		sloth.push(5);

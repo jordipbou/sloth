@@ -676,8 +676,6 @@ sloth_invert_(X* x);
 void
 sloth_l_shift_(X* x);
 void
-sloth_minus_(X* x);
-void
 sloth_plus_(X* x);
 void
 sloth_r_shift_(X* x);
