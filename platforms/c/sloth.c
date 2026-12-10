@@ -1506,12 +1506,6 @@ sloth_postpone_(X* x) {
 }
 
 void
-sloth_compile_comma_(X* x) {
-	if (!sloth__check_data_stack(x, 1, 0)) return;
-	sloth_compile(x, sloth_pop(x));
-}
-
-void
 sloth_create_name_(X* x) {
 	CELL tlen, tok;
 	if (!sloth__check_data_stack(x, 2, 0)) return;
@@ -2807,9 +2801,6 @@ sloth_bootstrap_kernel(X* x) {
 	           sloth_primitive(x, &sloth_postpone_));
 	sloth_immediate_(x);
 
-	sloth_code(
-	    x, "COMPILE,",
-	    sloth_primitive(x, &sloth_compile_comma_));
 	sloth_code(x, "CREATE-NAME",
 	           sloth_primitive(x, &sloth_create_name_));
 	sloth_code(x, "CREATE",

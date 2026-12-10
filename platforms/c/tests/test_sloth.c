@@ -723,17 +723,16 @@ test_throw_division_by_zero(void) {
 
 void
 test_throw_tier1_data_stack_underflow(void) {
-	F prims[]
-	    = {&sloth_allot_,         &sloth_c_fetch_,
-	       &sloth_c_store_,       &sloth_fetch_,
-	       &sloth_store_,         &sloth_cells_,
-	       &sloth_debug_,         &sloth_move_,
-	       &sloth_find_,          &sloth_word_,
-	       &sloth_compile_comma_, &sloth_create_name_,
-	       &sloth_do_does_,       &sloth_evaluate_,
-	       &sloth_execute_,       &sloth_environment_};
+	F prims[] = {&sloth_allot_,       &sloth_c_fetch_,
+	             &sloth_c_store_,     &sloth_fetch_,
+	             &sloth_store_,       &sloth_cells_,
+	             &sloth_debug_,       &sloth_move_,
+	             &sloth_find_,        &sloth_word_,
+	             &sloth_create_name_, &sloth_do_does_,
+	             &sloth_evaluate_,    &sloth_execute_,
+	             &sloth_environment_};
 	int i;
-	for (i = 0; i < 16; i++) {
+	for (i = 0; i < 15; i++) {
 		CELL p = sloth_primitive(x, prims[i]);
 		TEST_ASSERT_EQUAL(SLOTH_STACK_UNDERFLOW,
 		                  sloth_catch(x, p));
@@ -3597,6 +3596,11 @@ postpone_primitive1(X* x) {
 }
 
 void
+compile_comma_fixture(X* x) {
+	sloth_compile(x, sloth_pop(x));
+}
+
+void
 test_postpone_(void) {
 	const char* ibuf = ": TEST IMM-WORD ;";
 	const char* ibuf2 = ": TEST POSTPONE IMM-WORD ;";
@@ -3618,7 +3622,7 @@ test_postpone_(void) {
 	sloth_immediate_(x);
 	sloth_code(
 	    x, "COMPILE,",
-	    sloth_primitive(x, &sloth_compile_comma_));
+	    sloth_primitive(x, &compile_comma_fixture));
 	sloth_code(x, "POSTPONE",
 	           sloth_primitive(x, &sloth_postpone_));
 	sloth_immediate_(x);
@@ -3646,15 +3650,6 @@ test_postpone_(void) {
 	sloth_interpret_(x);
 	TEST_ASSERT_EQUAL(0, x->sp);
 	TEST_ASSERT_EQUAL(1, postpone_p1);
-}
-
-void
-test_compile_comma_(void) {
-	CELL here = sloth_here(x);
-	sloth_push(x, 123);
-	sloth_compile_comma_(x);
-	TEST_ASSERT_EQUAL(0, x->sp);
-	TEST_ASSERT_EQUAL(123, sloth_fetch(x, here));
 }
 
 void
@@ -3948,7 +3943,6 @@ main(void) {
 	RUN_TEST(test_recurse_);
 	RUN_TEST(test_immediate_);
 	RUN_TEST(test_postpone_);
-	RUN_TEST(test_compile_comma_);
 	RUN_TEST(test_create_);
 	RUN_TEST(test_do_does_);
 	RUN_TEST(test_does_);

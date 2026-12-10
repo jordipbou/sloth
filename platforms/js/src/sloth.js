@@ -1103,11 +1103,6 @@ export class Sloth {
     this.push((this.pop() * suCHAR) | 0);
   }
 
-  _compile_comma_() {
-    if (!this.check_data_stack(1, 0)) return;
-    this.compile(this.pop());
-  }
-
   _create_name_() {
     if (!this.check_data_stack(2, 0)) return;
     const tlen = this.pop();
@@ -1605,7 +1600,6 @@ export class Sloth {
     this.code('POSTPONE', this.primitive((vm) => vm._postpone_()));
     this._immediate_();
 
-    this.code('COMPILE,', this.primitive((vm) => vm._compile_comma_()));
     this.code('CREATE-NAME', this.primitive((vm) => vm._create_name_()));
     this.code('CREATE', this.primitive((vm) => vm._create_()));
     this.code('(DOES)', this.primitive((vm) => vm._do_does_()));

@@ -700,7 +700,6 @@ p_semicolon() {
 }
 p_recurse() { user_get "$UV_LATESTXT"; compile "$UGET"; }
 p_immediate() { get_latest; set_flag "$GLAT" "$IMMEDIATE"; }
-p_compile_comma() { check_data 1 0 || return 0; ((sp--)); compile "${S[sp]}"; }
 p_postpone() {
   push 32; p_word
   local cs=${S[sp-1]} tok=$(( ${S[sp-1]} + 1 ))
@@ -709,7 +708,7 @@ p_postpone() {
   p_find
   local i=${S[sp-1]} xt=${S[sp-2]}; ((sp-=2))
   if (( i == 0 )); then return 0; fi
-  if (( i == -1 )); then literal "$xt"; xt_of 'COMPILE,'; compile "$XCT"; else compile "$xt"; fi
+  if (( i == -1 )); then literal "$xt"; find_word 'COMPILE,'; get_xt "$FWORD"; compile "$GXT"; else compile "$xt"; fi
 }
 p_create_name() {
   local tlen=${S[sp-1]} a=${S[sp-2]}; ((sp-=2))
@@ -1663,7 +1662,6 @@ bootstrap() {
   code IMMEDIATE p_immediate
   code POSTPONE p_postpone
   pImmediate
-  code 'COMPILE,' p_compile_comma
   code CREATE-NAME p_create_name
   code CREATE p_create
   code '(DOES)' p_do_does

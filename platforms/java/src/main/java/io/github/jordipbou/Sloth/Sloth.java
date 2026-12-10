@@ -1546,10 +1546,6 @@ public class Sloth {
 		push(pop() * sCELL); 
 	}
 	void _chars_() { push(pop() * suCHAR); }
-	void _compile_comma_() { 
-		if (!check_data_stack(1, 0)) return;
-		compile(pop()); 
-	}
 	void _create_name_() {
 		if (!check_data_stack(2, 0)) return;
 		int tlen = pop();
@@ -2225,7 +2221,6 @@ public class Sloth {
 		code("IMMEDIATE", primitive((vm) -> vm._immediate_()));
 		code("POSTPONE", primitive((vm) -> vm._postpone_())); _immediate_();
 
-		code("COMPILE,", primitive((vm) -> vm._compile_comma_()));
 		code("CREATE-NAME", primitive((vm) -> vm._create_name_()));
 		code("CREATE", primitive((vm) -> vm._create_()));
 		code("(DOES)", primitive((vm) -> vm._do_does_()));

@@ -113,7 +113,10 @@ FORTH-WORDLIST SET-CURRENT
 ?: ,	HERE ! 1 CELLS ALLOT ; \ ( x -- )
 ?: C,	HERE C! 1 CHARS ALLOT ; \ ( char -- )
 
-\ PLATFORM DEPENDENT
+\ Kernel word
+?: COMPILE,		, ; \ ( x -- ) 
+
+\ Kernel word
 ?: LITERAL POSTPONE (LIT) , ; IMMEDIATE \ ( C: x -- ) ( -- x )
 
 ?: ' 32 WORD FIND DROP ; \ ( "<spaces>name" -- xt ) 

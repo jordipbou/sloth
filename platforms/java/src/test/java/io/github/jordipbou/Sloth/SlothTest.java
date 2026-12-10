@@ -505,9 +505,9 @@ public class SlothTest {
 			() -> sloth._store_(), () -> sloth._cells_(),
 			() -> sloth._debug_(), () -> sloth._move_(),
 			() -> sloth._find_(), () -> sloth._word_(),
-			() -> sloth._compile_comma_(), () -> sloth._create_name_(),
-			() -> sloth._do_does_(), () -> sloth._evaluate_(),
-			() -> sloth._execute_(), () -> sloth._environment_()
+			() -> sloth._create_name_(), () -> sloth._do_does_(),
+			() -> sloth._evaluate_(), () -> sloth._execute_(),
+			() -> sloth._environment_()
 		};
 		for (Runnable p : prims) {
 			assertEquals(Sloth.STACK_UNDERFLOW, catchValue(p));
@@ -2127,6 +2127,7 @@ public class SlothTest {
 
 	int postpone_p1;
 	void postpone_primitive1(Sloth vm) { postpone_p1 = 1;	}
+	void compileCommaFixture(Sloth vm) { vm.compile(vm.pop()); }
 
 	@Test
 	public void test_postpone_() {
@@ -2143,7 +2144,7 @@ public class SlothTest {
 		sloth.code(":", sloth.primitive((vm) -> vm._colon_()));
 		sloth.code(";", sloth.primitive((vm) -> vm._semicolon_()));
 		sloth._immediate_();
-		sloth.code("COMPILE,", sloth.primitive((vm) -> vm._compile_comma_()));
+		sloth.code("COMPILE,", sloth.primitive((vm) -> compileCommaFixture(vm)));
 		sloth.code("POSTPONE", sloth.primitive((vm) -> vm._postpone_()));
 		sloth._immediate_();
 		sloth.code("IMM-WORD", sloth.primitive((vm) -> postpone_primitive1(vm)));
@@ -2168,15 +2169,6 @@ public class SlothTest {
 		sloth._interpret_();
 		assertEquals(0, sloth.sp);
 		assertEquals(1, postpone_p1);
-	}
-
-	@Test
-	public void test_compile_comma_() {
-		int here = sloth.here();
-		sloth.push(123);
-		sloth._compile_comma_();
-		assertEquals(0, sloth.sp);
-		assertEquals(123, sloth.fetch(here));
 	}
 
 	@Test
