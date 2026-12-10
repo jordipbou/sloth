@@ -15,7 +15,8 @@ DROP DROP
 	1 +
 	SOURCE SWAP DROP 
 	>R DUP R> SWAP
-	* SWAP 1 SWAP 
+	UM* DROP
+	SWAP 1 SWAP 
 	INVERT 1 + +
 	+ 
 	>IN !
@@ -88,6 +89,7 @@ FORTH-WORDLIST SET-CURRENT
 \ -- Basic arithmetic --------------------------------------
 
 ?: -		INVERT 1 + + ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
+?: *		UM* DROP ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
 
 ?: 1+		1 + ; \ ( n1 | u1 -- n2 | u2 )
 ?: 1-		1 - ; \ ( n1 | u1 -- n2 | u2 )

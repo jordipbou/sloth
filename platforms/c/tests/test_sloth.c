@@ -664,16 +664,15 @@ test_catch_throw_prim(void) {
 
 void
 test_throw_data_stack_underflow(void) {
-	F prims[]
-	    = {&sloth_dup_,      &sloth_drop_,
-	       &sloth_swap_,     &sloth_plus_,
-	       &sloth_star_,     &sloth_two_slash_,
-	       &sloth_equals_,   &sloth_less_than_,
-	       &sloth_invert_,   &sloth_and_,
-	       &sloth_l_shift_,  &sloth_r_shift_,
-	       &sloth_u_m_star_, &sloth_u_m_slash_mod_};
+	F prims[] = {&sloth_dup_,          &sloth_drop_,
+	             &sloth_swap_,         &sloth_plus_,
+	             &sloth_two_slash_,    &sloth_equals_,
+	             &sloth_less_than_,    &sloth_invert_,
+	             &sloth_and_,          &sloth_l_shift_,
+	             &sloth_r_shift_,      &sloth_u_m_star_,
+	             &sloth_u_m_slash_mod_};
 	int i;
-	for (i = 0; i < 14; i++) {
+	for (i = 0; i < 13; i++) {
 		CELL p = sloth_primitive(x, prims[i]);
 		TEST_ASSERT_EQUAL(SLOTH_STACK_UNDERFLOW,
 		                  sloth_catch(x, p));
@@ -1084,88 +1083,6 @@ test_r_shift_(void) {
 	sloth_r_shift_(x);
 	TEST_ASSERT_EQUAL(1, x->sp);
 	TEST_ASSERT_EQUAL(MSB, sloth_pop(x) * 2);
-}
-
-void
-test_star_(void) {
-	sloth_push(x, 0);
-	sloth_push(x, 0);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-
-	sloth_push(x, 0);
-	sloth_push(x, 1);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-
-	sloth_push(x, 1);
-	sloth_push(x, 0);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-
-	sloth_push(x, 1);
-	sloth_push(x, 2);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(2, sloth_pop(x));
-
-	sloth_push(x, 2);
-	sloth_push(x, 1);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(2, sloth_pop(x));
-
-	sloth_push(x, 3);
-	sloth_push(x, 3);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(9, sloth_pop(x));
-
-	sloth_push(x, -3);
-	sloth_push(x, 3);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(-9, sloth_pop(x));
-
-	sloth_push(x, 3);
-	sloth_push(x, -3);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(-9, sloth_pop(x));
-
-	sloth_push(x, -3);
-	sloth_push(x, -3);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(9, sloth_pop(x));
-
-	sloth_push(x, SLOTH_MIDUINTplus1);
-	sloth_push(x, 1);
-	sloth_r_shift_(x);
-	sloth_push(x, 2);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(SLOTH_MIDUINTplus1, sloth_pop(x));
-
-	sloth_push(x, SLOTH_MIDUINTplus1);
-	sloth_push(x, 2);
-	sloth_r_shift_(x);
-	sloth_push(x, 4);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(SLOTH_MIDUINTplus1, sloth_pop(x));
-
-	sloth_push(x, SLOTH_MIDUINTplus1);
-	sloth_push(x, 1);
-	sloth_r_shift_(x);
-	sloth_push(x, SLOTH_MIDUINTplus1 | sloth_pop(x));
-	sloth_push(x, 2);
-	sloth_star_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(SLOTH_MIDUINTplus1, sloth_pop(x));
 }
 
 void
@@ -3975,7 +3892,6 @@ main(void) {
 	RUN_TEST(test_l_shift_);
 	RUN_TEST(test_plus_);
 	RUN_TEST(test_r_shift_);
-	RUN_TEST(test_star_);
 	RUN_TEST(test_two_slash_);
 	RUN_TEST(test_u_m_star_);
 	RUN_TEST(test_u_m_slash_mod_);

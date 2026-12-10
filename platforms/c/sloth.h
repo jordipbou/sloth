@@ -680,8 +680,6 @@ sloth_plus_(X* x);
 void
 sloth_r_shift_(X* x);
 void
-sloth_star_(X* x);
-void
 sloth_two_slash_(X* x);
 void
 sloth_u_m_star_(X* x);

@@ -410,12 +410,6 @@ p_r_shift() {
   local r=$(( (${S[sp-1]} & 0xFFFFFFFF) >> n )); (( r >= 0x80000000 )) && (( r -= 0x100000000 ))
   S[sp-1]=$r
 }
-p_star() {
-  check_data 2 1 || return 0
-  local v=${S[sp-1]}; ((sp--))
-  local r=$(( ${S[sp-1]} * v )); (( r &= 0xFFFFFFFF )); (( r >= 0x80000000 )) && (( r -= 0x100000000 ))
-  S[sp-1]=$r
-}
 p_two_slash() { check_data 1 1 || return 0; S[sp-1]=$(( ${S[sp-1]} >> 1 )); }
 p_u_m_star() {
   check_data 2 2 || return 0
@@ -1635,7 +1629,6 @@ bootstrap() {
   code LSHIFT p_l_shift
   code '+' p_plus
   code RSHIFT p_r_shift
-  code '*' p_star
   code '2/' p_two_slash
   code 'UM*' p_u_m_star
   code 'UM/MOD' p_u_m_slash_mod
@@ -1898,9 +1891,9 @@ t_float() {
 run_tests() {
   bootstrap
 
-  ev ': sq dup * ;'
-  ev '9 sq'
-  ck 81 "colon: 9 sq"
+  ev ': dbl dup + ;'
+  ev '9 dbl'
+  ck 18 "colon: 9 dbl"
 
   ev ': inc 1 + ;'
   ev '41 inc'

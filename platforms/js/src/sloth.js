@@ -959,11 +959,6 @@ export class Sloth {
     this.push(this.pop() >>> n);
   }
 
-  _star_() {
-    const n = this.pop();
-    this.push(Math.imul(this.pop(), n));
-  }
-
   _two_slash_() {
     this.push(this.pop() >> 1);
   }
@@ -1575,7 +1570,6 @@ export class Sloth {
     this.code('LSHIFT', this.primitive((vm) => vm._l_shift_()));
     this.code('+', this.primitive((vm) => vm._plus_()));
     this.code('RSHIFT', this.primitive((vm) => vm._r_shift_()));
-    this.code('*', this.primitive((vm) => vm._star_()));
     this.code('2/', this.primitive((vm) => vm._two_slash_()));
     this.code('UM*', this.primitive((vm) => vm._u_m_star_()));
     this.code('UM/MOD', this.primitive((vm) => vm._u_m_slash_mod_()));
