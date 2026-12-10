@@ -1532,10 +1532,6 @@ public class Sloth {
 		if (!check_data_stack(1, 2)) return;
 		push(pick(0));
 	}
-	void _over_() { 
-		if (!check_data_stack(2, 3)) return;
-		push(pick(1)); 
-	}
 	void _to_r_() { rpush(pop()); }
 	void _r_from_() { push(rpop()); }
 	void _swap_() { 
@@ -2163,7 +2159,6 @@ public class Sloth {
 		// Data and return stack
 		code("DROP", primitive((vm) -> vm._drop_()));
 		code("DUP", primitive((vm) -> vm._dup_()));
-		code("OVER", primitive((vm) -> vm._over_()));
 		code(">R", primitive((vm) -> vm._to_r_()));
 		code("R>", primitive((vm) -> vm._r_from_()));
 		code("SWAP", primitive((vm) -> vm._swap_()));

@@ -103,16 +103,6 @@ sloth_drop_(X* x) {
 	sloth_pop(x);
 }
 void
-sloth_over_(X* x) {
-	CELL a, b;
-	if (!sloth__check_data_stack(x, 2, 3)) return;
-	b = sloth_pop(x);
-	a = sloth_pop(x);
-	sloth_push(x, a);
-	sloth_push(x, b);
-	sloth_push(x, a);
-}
-void
 sloth_swap_(X* x) {
 	CELL a, b;
 	if (!sloth__check_data_stack(x, 2, 2)) return;
@@ -2698,8 +2688,6 @@ sloth_bootstrap_kernel(X* x) {
 	           sloth_primitive(x, &sloth_drop_));
 	sloth_code(x, "DUP",
 	           sloth_primitive(x, &sloth_dup_));
-	sloth_code(x, "OVER",
-	           sloth_primitive(x, &sloth_over_));
 	sloth_code(x, ">R",
 	           sloth_primitive(x, &sloth_to_r_));
 	sloth_code(x, "R>",

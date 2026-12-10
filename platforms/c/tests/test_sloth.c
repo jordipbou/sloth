@@ -184,17 +184,6 @@ test_data_stack(void) {
 }
 
 void
-test_over_(void) {
-	sloth_push(x, 42);
-	sloth_push(x, 100);
-	sloth_over_(x);
-	TEST_ASSERT_EQUAL(3, x->sp);
-	TEST_ASSERT_EQUAL(42, x->s[2]);
-	TEST_ASSERT_EQUAL(100, x->s[1]);
-	TEST_ASSERT_EQUAL(42, x->s[0]);
-}
-
-void
 test_return_stack(void) {
 	sloth_rpush(x, 42);
 	TEST_ASSERT_EQUAL(1, x->rp);
@@ -675,17 +664,16 @@ test_catch_throw_prim(void) {
 
 void
 test_throw_data_stack_underflow(void) {
-	F prims[]
-	    = {&sloth_dup_,      &sloth_drop_,
-	       &sloth_over_,     &sloth_swap_,
-	       &sloth_plus_,     &sloth_minus_,
-	       &sloth_star_,     &sloth_two_slash_,
-	       &sloth_equals_,   &sloth_less_than_,
-	       &sloth_invert_,   &sloth_and_,
-	       &sloth_l_shift_,  &sloth_r_shift_,
-	       &sloth_u_m_star_, &sloth_u_m_slash_mod_};
+	F prims[] = {&sloth_dup_,          &sloth_drop_,
+	             &sloth_swap_,         &sloth_plus_,
+	             &sloth_minus_,        &sloth_star_,
+	             &sloth_two_slash_,    &sloth_equals_,
+	             &sloth_less_than_,    &sloth_invert_,
+	             &sloth_and_,          &sloth_l_shift_,
+	             &sloth_r_shift_,      &sloth_u_m_star_,
+	             &sloth_u_m_slash_mod_};
 	int i;
-	for (i = 0; i < 16; i++) {
+	for (i = 0; i < 15; i++) {
 		CELL p = sloth_primitive(x, prims[i]);
 		TEST_ASSERT_EQUAL(SLOTH_STACK_UNDERFLOW,
 		                  sloth_catch(x, p));
@@ -3999,7 +3987,6 @@ main(void) {
 	RUN_TEST(test_new);
 	RUN_TEST(test_shared_primitives);
 	RUN_TEST(test_data_stack);
-	RUN_TEST(test_over_);
 	RUN_TEST(test_return_stack);
 	RUN_TEST(test_memory);
 	RUN_TEST(test_allot_);

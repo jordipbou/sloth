@@ -84,17 +84,6 @@ public class SlothTest {
 	}
 
 	@Test
-	public void testOver() {
-		sloth.push(42);
-		sloth.push(100);
-		sloth._over_();
-		assertEquals(3, sloth.sp);
-		assertEquals(42, sloth.pop());
-		assertEquals(100, sloth.pop());
-		assertEquals(42, sloth.pop());
-	}
-
-	@Test
 	public void returnStack() {
 		sloth.rpush(42);
 		assertEquals(1, sloth.rp);

@@ -1087,11 +1087,6 @@ export class Sloth {
     this.push(this.pick(0));
   }
 
-  _over_() {
-    if (!this.check_data_stack(2, 3)) return;
-    this.push(this.pick(1));
-  }
-
   _to_r_() {
     this.rpush(this.pop());
   }
@@ -1560,7 +1555,6 @@ export class Sloth {
 
     this.code('DROP', this.primitive((vm) => vm._drop_()));
     this.code('DUP', this.primitive((vm) => vm._dup_()));
-    this.code('OVER', this.primitive((vm) => vm._over_()));
     this.code('>R', this.primitive((vm) => vm._to_r_()));
     this.code('R>', this.primitive((vm) => vm._r_from_()));
     this.code('SWAP', this.primitive((vm) => vm._swap_()));

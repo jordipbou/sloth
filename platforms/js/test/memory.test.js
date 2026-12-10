@@ -13,15 +13,15 @@ function newVm() {
 
 test('memory word set', () => {
   const x = newVm();
-  x.evaluate('16 ALLOCATE DROP 5 OVER ! @');
+  x.evaluate('16 ALLOCATE DROP DUP 5 SWAP ! @');
   assert.equal(x.pop(), 5);
-  x.evaluate('16 ALLOCATE DROP 200 OVER B! B@');
+  x.evaluate('16 ALLOCATE DROP DUP 200 SWAP B! B@');
   assert.equal(x.pop(), 200);
-  x.evaluate('16 ALLOCATE DROP 300 OVER W! W@');
+  x.evaluate('16 ALLOCATE DROP DUP 300 SWAP W! W@');
   assert.equal(x.pop(), 300);
-  x.evaluate('16 ALLOCATE DROP 70000 OVER L! L@');
+  x.evaluate('16 ALLOCATE DROP DUP 70000 SWAP L! L@');
   assert.equal(x.pop(), 70000);
-  x.evaluate('16 ALLOCATE DROP 123456789 OVER X! X@');
+  x.evaluate('16 ALLOCATE DROP DUP 123456789 SWAP X! X@');
   assert.equal(x.pop(), 123456789);
   x.evaluate('16 ALLOCATE THROW FREE');
   assert.equal(x.pop(), 0);

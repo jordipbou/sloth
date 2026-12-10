@@ -345,7 +345,6 @@ p_quotation() { local d=${MEM[$(( ip >> 2 ))]:-0}; ((ip += sCELL)); push "$ip"; 
 
 p_drop() { check_data 1 0 || return 0; ((sp--)); }
 p_dup() { check_data 1 2 || return 0; push "${S[sp-1]}"; }
-p_over() { check_data 2 3 || return 0; push "${S[sp-2]}"; }
 p_to_r() {
   check_data 1 0 || return 0
   if (( rp >= RETURN_STACK_SIZE )); then THR=$RETURN_STACK_OVERFLOW; return 0; fi
@@ -1622,7 +1621,6 @@ bootstrap() {
 
   code DROP p_drop
   code DUP p_dup
-  code OVER p_over
   code '>R' p_to_r
   code 'R>' p_r_from
   code SWAP p_swap

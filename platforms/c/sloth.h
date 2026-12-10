@@ -426,8 +426,6 @@ sloth_dup_(X* x);
 void
 sloth_drop_(X* x);
 void
-sloth_over_(X* x);
-void
 sloth_swap_(X* x);
 void
 sloth_to_r_(X* x);

@@ -14,7 +14,8 @@ DROP DROP
 	DUP
 	1 +
 	SOURCE SWAP DROP 
-	OVER * SWAP 1 SWAP - + 
+	>R DUP R> SWAP
+	* SWAP 1 SWAP - + 
 	>IN !
 	(?DEFFOUND) !
 ;
@@ -75,6 +76,8 @@ FORTH-WORDLIST SET-CURRENT
 ?: HEX		16 BASE ! ; \ ( -- )
 
 \ -- Basic stack shuffling --------------------------------
+
+?: OVER		>R DUP R> SWAP ; \ ( x1 x2 -- x1 x2 x1 )
 
 ?: ROT		>R SWAP R> SWAP ; \ ( x1 x2 x3 -- x2 x3 x1 )
 
