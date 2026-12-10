@@ -704,11 +704,6 @@ sloth_r_shift_(X* x) {
 	sloth_push(x, ((uCELL)sloth_pop(x)) >> n);
 }
 void
-sloth_two_slash_(X* x) {
-	if (!sloth__check_data_stack(x, 1, 1)) return;
-	sloth_push(x, sloth_pop(x) >> 1);
-}
-void
 sloth_u_m_star_(X* x) {
 	uCELL a, b, high, low, a_low, a_high, b_low, b_high;
 	uCELL low_low, low_high, high_low, high_high, carry,
@@ -2724,8 +2719,6 @@ sloth_bootstrap_kernel(X* x) {
 	sloth_code(x, "+", sloth_primitive(x, &sloth_plus_));
 	sloth_code(x, "RSHIFT",
 	           sloth_primitive(x, &sloth_r_shift_));
-	sloth_code(x, "2/",
-	           sloth_primitive(x, &sloth_two_slash_));
 	sloth_code(x, "UM*",
 	           sloth_primitive(x, &sloth_u_m_star_));
 	sloth_code(

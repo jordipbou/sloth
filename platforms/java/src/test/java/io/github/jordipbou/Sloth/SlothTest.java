@@ -853,41 +853,6 @@ public class SlothTest {
 	}
 
 	@Test
-	public void test_two_slash_() {
-		sloth.push(S0);
-		sloth._two_slash_();
-		assertEquals(1, sloth.sp);
-		assertEquals(S0, sloth.pop());
-
-		sloth.push(1);
-		sloth._two_slash_();
-		assertEquals(1, sloth.sp);
-		assertEquals(0, sloth.pop());
-
-		sloth.push(0x4000);
-		sloth._two_slash_();
-		assertEquals(1, sloth.sp);
-		assertEquals(0x2000, sloth.pop());
-
-		sloth.push(S1);
-		sloth._two_slash_();
-		assertEquals(1, sloth.sp);
-		assertEquals(S1, sloth.pop());
-
-		sloth.push(S1^1);
-		sloth._two_slash_();
-		assertEquals(1, sloth.sp);
-		assertEquals(S1, sloth.pop());
-
-		sloth.push(MSB);
-		sloth._two_slash_();
-		sloth.push(MSB);
-		sloth._and_();
-		assertEquals(1, sloth.sp);
-		assertEquals(MSB, sloth.pop());
-	}
-	
-	@Test
 	public void test_u_m_star_() {
 		sloth.push(0);
 		sloth.push(0);

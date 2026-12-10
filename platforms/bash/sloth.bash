@@ -410,7 +410,6 @@ p_r_shift() {
   local r=$(( (${S[sp-1]} & 0xFFFFFFFF) >> n )); (( r >= 0x80000000 )) && (( r -= 0x100000000 ))
   S[sp-1]=$r
 }
-p_two_slash() { check_data 1 1 || return 0; S[sp-1]=$(( ${S[sp-1]} >> 1 )); }
 p_u_m_star() {
   check_data 2 2 || return 0
   local b=$(( ${S[sp-1]} & 0xFFFFFFFF )) a=$(( ${S[sp-2]} & 0xFFFFFFFF )); ((sp-=2))
@@ -1629,7 +1628,6 @@ bootstrap() {
   code LSHIFT p_l_shift
   code '+' p_plus
   code RSHIFT p_r_shift
-  code '2/' p_two_slash
   code 'UM*' p_u_m_star
   code 'UM/MOD' p_u_m_slash_mod
   code '=' p_equals
@@ -1915,9 +1913,6 @@ run_tests() {
   if (( sp == 2 && S[0] == 30 && S[1] == 0 )); then ((TPASS++)); echo "ok   um*"
   else ((TFAIL++)); echo "FAIL um*: sp=$sp lo=${S[0]:-} hi=${S[1]:-}"; fi
   sp=0; THR=0
-
-  ev '-1 2/'
-  ck -1 "arithmetic: -1 2/"
 
   ev ': boom -99 throw ;'
   local w x

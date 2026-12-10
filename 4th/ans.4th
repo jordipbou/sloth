@@ -96,6 +96,9 @@ FORTH-WORDLIST SET-CURRENT
 
 ?: 2*		2 * ; \ ( x1 -- x2 )
 
+\ ( x1 -- x2 )
+?: 2/		DUP 1 RSHIFT SWAP -1 1 RSHIFT INVERT AND + ;
+
 \ -- Bit\Logic --------------------------------------------
 
 ?: NEGATE	INVERT 1+ ; \ ( n1 -- n2 )

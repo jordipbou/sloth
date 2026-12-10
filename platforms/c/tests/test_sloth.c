@@ -664,15 +664,15 @@ test_catch_throw_prim(void) {
 
 void
 test_throw_data_stack_underflow(void) {
-	F prims[] = {&sloth_dup_,          &sloth_drop_,
-	             &sloth_swap_,         &sloth_plus_,
-	             &sloth_two_slash_,    &sloth_equals_,
-	             &sloth_less_than_,    &sloth_invert_,
-	             &sloth_and_,          &sloth_l_shift_,
-	             &sloth_r_shift_,      &sloth_u_m_star_,
-	             &sloth_u_m_slash_mod_};
+	F prims[]
+	    = {&sloth_dup_,      &sloth_drop_,
+	       &sloth_swap_,     &sloth_plus_,
+	       &sloth_equals_,   &sloth_less_than_,
+	       &sloth_invert_,   &sloth_and_,
+	       &sloth_l_shift_,  &sloth_r_shift_,
+	       &sloth_u_m_star_, &sloth_u_m_slash_mod_};
 	int i;
-	for (i = 0; i < 13; i++) {
+	for (i = 0; i < 12; i++) {
 		CELL p = sloth_primitive(x, prims[i]);
 		TEST_ASSERT_EQUAL(SLOTH_STACK_UNDERFLOW,
 		                  sloth_catch(x, p));
@@ -1083,41 +1083,6 @@ test_r_shift_(void) {
 	sloth_r_shift_(x);
 	TEST_ASSERT_EQUAL(1, x->sp);
 	TEST_ASSERT_EQUAL(MSB, sloth_pop(x) * 2);
-}
-
-void
-test_two_slash_(void) {
-	sloth_push(x, S0);
-	sloth_two_slash_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(S0, sloth_pop(x));
-
-	sloth_push(x, 1);
-	sloth_two_slash_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(0, sloth_pop(x));
-
-	sloth_push(x, 0x4000);
-	sloth_two_slash_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(0x2000, sloth_pop(x));
-
-	sloth_push(x, S1);
-	sloth_two_slash_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(S1, sloth_pop(x));
-
-	sloth_push(x, S1 ^ 1);
-	sloth_two_slash_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(S1, sloth_pop(x));
-
-	sloth_push(x, MSB);
-	sloth_two_slash_(x);
-	sloth_push(x, MSB);
-	sloth_and_(x);
-	TEST_ASSERT_EQUAL(1, x->sp);
-	TEST_ASSERT_EQUAL(MSB, sloth_pop(x));
 }
 
 void
@@ -3892,7 +3857,6 @@ main(void) {
 	RUN_TEST(test_l_shift_);
 	RUN_TEST(test_plus_);
 	RUN_TEST(test_r_shift_);
-	RUN_TEST(test_two_slash_);
 	RUN_TEST(test_u_m_star_);
 	RUN_TEST(test_u_m_slash_mod_);
 	/* Comparison operators */

@@ -1443,7 +1443,6 @@ public class Sloth {
 	void _l_shift_() { int n = pop(); push(pop() << n); }
 	void _plus_() { int n = pop(); push(pop() + n); }
 	void _r_shift_() { int n = pop(); push(pop() >>> n); }
-	void _two_slash_() { push(pop() >> 1); }
 	void _u_m_star_() { long u = upop() * upop(); dpush(u); }
 	void _u_m_slash_mod_() { 
 		long u = upop(); 
@@ -2185,7 +2184,6 @@ public class Sloth {
 		code("LSHIFT", primitive((vm) -> vm._l_shift_()));
 		code("+", primitive((vm) -> vm._plus_()));
 		code("RSHIFT", primitive((vm) -> vm._r_shift_()));
-		code("2/", primitive((vm) -> vm._two_slash_()));
 		code("UM*", primitive((vm) -> vm._u_m_star_()));
 		code("UM/MOD", primitive((vm) -> vm._u_m_slash_mod_()));
 
