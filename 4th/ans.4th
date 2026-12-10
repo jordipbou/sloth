@@ -60,17 +60,23 @@ DROP
 \ between FORTH-WORDLIST and INTERNAL-WORDLIST from the
 \ beginning and no overpopulate FORTH-WORDLIST.
 
+\ Kernel word
 ?: GET-CURRENT (CURRENT) @ ; \ ( -- wid )
+\ Kernel word
 ?: SET-CURRENT (CURRENT) ! ; \ ( wid -- )
 
 \ -- Variables shared with the host -----------------------
 
-\ HERE is defined in address 0 in the dictionary
+\ HERE is stored in address 0 in the dictionary
+
+\ Kernel word
 ?: INTERNAL-WORDLIST	(DICT) 1 CELLS + ;
+\ Kernel word
 ?: FORTH-WORDLIST		(DICT) 2 CELLS + ;
 
 FORTH-WORDLIST SET-CURRENT
 
+\ Kernel word
 ?: SOURCE-ID (SOURCE-ID) @ ; \ ( -- 0 | -1 | fileid )
 
 \ -- Adjusting BASE ---------------------------------------
@@ -144,16 +150,17 @@ FORTH-WORDLIST SET-CURRENT
 \ usefulness. Some more complicated words (like DO/LOOP)
 \ are not implemented now.
 
-\ PLATFORM DEPENDENT (depends on implementation of BRANCH)
+\ Kernel word -- (BRANCH)
 ?: AHEAD \ ( C: -- orig ) ( -- ) 
 ?\		POSTPONE (BRANCH) HERE 0 , 
 ?\ ; IMMEDIATE
 
-\ PLATFORM DEPENDENT (depends on implementation of ?BRANCH)
+\ Kernel word -- (?BRANCH)
 ?: IF \ ( C: -- orig ) ( x -- ) 
 ?\		POSTPONE (?BRANCH) HERE 0 , 
 ?\ ; IMMEDIATE
 
+\ Kernel word -- depends on IF implementation
 ?: THEN \ ( C: -- orig ) ( -- ) 
 ?\		HERE OVER - SWAP ! 
 ?\ ; IMMEDIATE
@@ -453,8 +460,6 @@ FORTH-WORDLIST SET-CURRENT
 ?\ ;
 ?: ALIGN ( -- ) HERE ALIGNED HERE - ALLOT ;
 
-\ PLATFORM DEPENDENT - Not ANS
-?: HERE, ( x -- ) HERE 2 CELLS + POSTPONE LITERAL ;
 \ Not ANS
 ?: 0! ( a-addr -- ) 0 SWAP ! ;
 \ Not ANS
@@ -470,7 +475,7 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- Deferred words ---------------------------------------
 
-\ PLATFORM DEPENDENT
+\ Kernel word -- header implementation dependent
 ?: >BODY ( xt -- a-addr ) 4 CELLS + ;
 
 ?: DEFER ( "<spaces>name" -- ) ( EX: i*x -- j*x )
@@ -1443,6 +1448,7 @@ S" FLOATING-STACK" ENVIRONMENT? [IF] DROP
 
 \ -- QUIT -------------------------------------------------
 
+\ Kernel word
 DEFER INTERPRET
 (INTERPRET) @ IS INTERPRET
 
@@ -1460,6 +1466,7 @@ S" FLOATING-STACK" ENVIRONMENT? [IF] DROP
 
 FORTH-WORDLIST SET-CURRENT
 
+\ Kernel word
 : QUIT
 		(EMPTY-RETURN-STACK)
 		0 (SOURCE-ID) !		\ Set source to user input device
