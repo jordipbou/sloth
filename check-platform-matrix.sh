@@ -31,9 +31,10 @@ check "Android | [Java](platforms/java/README.md)" "unproven"
 check "Web | [JavaScript](platforms/js/README.md)" "verified"
 check "32-bit MCU | [C](platforms/c/README.md)" "verified on simulator (smoke)"
 check "16-bit MCU | [C](platforms/c/README.md) (cc65/sim6502)" "verified on simulator"
+check "ANS Forth host | [minimal](platforms/ans_forth/README.md)" "unproven"
 check "macOS | [C](platforms/c/README.md)" "unproven"
 
-for script in run-tests.sh run-tests-32.sh run-tests-16.sh run-tests-web.sh run-tests-arm.sh run-tests-windows.sh; do
+for script in run-tests.sh run-tests-32.sh run-tests-16.sh run-tests-web.sh run-tests-arm.sh run-tests-windows.sh run-tests-ans-forth.sh; do
 	if [ ! -x "$script" ]; then
 		printf 'platform matrix: missing or non-executable %s\n' "$script" >&2
 		fail=1

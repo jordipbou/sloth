@@ -37,7 +37,7 @@ jobs:
             ${{ runner.os }}-gradle-
       - name: Run Linux suite
         run: |
-          nix-shell -p cmake ninja gcc gnumake jdk17 nodejs_22 git diffutils --run '
+          nix-shell -p cmake ninja gcc gnumake jdk17 nodejs_22 git diffutils gforth --run '
             export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
             ./run-tests.sh
           '

@@ -74,6 +74,14 @@ else
 	echo "node not found on PATH; skipping JavaScript tests" >&2
 fi
 
+echo "== ANS Forth (minimal) =="
+# The ans_forth target is unproven: the shared layer does not load on that host
+# yet. Its failure is reported but not counted until the target is verified and
+# the platform matrix says so; then change this to `|| fail=1`.
+if ! ./run-tests-ans-forth.sh; then
+	echo "ans_forth is unproven (the shared layer does not load yet); not counted as a failure" >&2
+fi
+
 echo "== Bash =="
 if [ "${SLOTH_TEST_BASH:-0}" = "1" ]; then
 	if command -v bash >/dev/null 2>&1; then
