@@ -3569,14 +3569,6 @@ test_semicolon_(void) {
 }
 
 void
-test_recurse_(void) {
-	CELL here = sloth_here(x);
-	sloth_user_set(x, SLOTH_LATESTXT, 1111);
-	sloth_recurse_(x);
-	TEST_ASSERT_EQUAL(1111, sloth_fetch(x, here));
-}
-
-void
 test_immediate_(void) {
 	char name[] = "IMM-WORD";
 	CELL w = sloth_header(x, (CELL)(uCELL)name,
@@ -3940,7 +3932,6 @@ main(void) {
 	RUN_TEST(test_colon_);
 	RUN_TEST(test_colon_no_name_);
 	RUN_TEST(test_semicolon_);
-	RUN_TEST(test_recurse_);
 	RUN_TEST(test_immediate_);
 	RUN_TEST(test_postpone_);
 	RUN_TEST(test_create_);

@@ -698,7 +698,6 @@ p_semicolon() {
   user_get "$UV_LATESTXT"
   if (( GXT == UGET )); then unset_flag "$w" "$HIDDEN"; fi
 }
-p_recurse() { user_get "$UV_LATESTXT"; compile "$UGET"; }
 p_immediate() { get_latest; set_flag "$GLAT" "$IMMEDIATE"; }
 p_postpone() {
   push 32; p_word
@@ -1656,8 +1655,6 @@ bootstrap() {
   code ':' p_colon
   code ':NONAME' p_colon_no_name
   code ';' p_semicolon
-  pImmediate
-  code RECURSE p_recurse
   pImmediate
   code IMMEDIATE p_immediate
   code POSTPONE p_postpone

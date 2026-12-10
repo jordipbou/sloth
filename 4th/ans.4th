@@ -110,11 +110,13 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- Compilation ------------------------------------------
 
-?: ,	HERE ! 1 CELLS ALLOT ; \ ( x -- )
-?: C,	HERE C! 1 CHARS ALLOT ; \ ( char -- )
+?: ,		HERE ! 1 CELLS ALLOT ; \ ( x -- )
+?: C,		HERE C! 1 CHARS ALLOT ; \ ( char -- )
 
 \ Kernel word
-?: COMPILE,		, ; \ ( x -- ) 
+?: COMPILE,	, ; \ ( x -- ) 
+\ Kernel word
+?: RECURSE	(LATESTXT) @ COMPILE, ; IMMEDIATE \ ( -- )
 
 \ Kernel word
 ?: LITERAL POSTPONE (LIT) , ; IMMEDIATE \ ( C: x -- ) ( -- x )

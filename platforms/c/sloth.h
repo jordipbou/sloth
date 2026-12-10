@@ -833,8 +833,6 @@ sloth_colon_no_name_(X* x);
 void
 sloth_semicolon_(X* x);
 void
-sloth_recurse_(X* x);
-void
 sloth_immediate_(X* x);
 void
 sloth_postpone_(X* x);

@@ -1469,10 +1469,6 @@ sloth_semicolon_(X* x) {
 		                 SLOTH_HIDDEN);
 }
 void
-sloth_recurse_(X* x) {
-	sloth_compile(x, sloth_user_get(x, SLOTH_LATESTXT));
-}
-void
 sloth_immediate_(X* x) {
 	sloth_set_flag(x, sloth_get_latest(x),
 	               SLOTH_IMMEDIATE);
@@ -2791,9 +2787,6 @@ sloth_bootstrap_kernel(X* x) {
 	    sloth_primitive(x, &sloth_colon_no_name_));
 	sloth_code(x, ";",
 	           sloth_primitive(x, &sloth_semicolon_));
-	sloth_immediate_(x);
-	sloth_code(x, "RECURSE",
-	           sloth_primitive(x, &sloth_recurse_));
 	sloth_immediate_(x);
 	sloth_code(x, "IMMEDIATE",
 	           sloth_primitive(x, &sloth_immediate_));

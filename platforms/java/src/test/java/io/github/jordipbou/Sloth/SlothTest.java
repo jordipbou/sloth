@@ -2110,14 +2110,6 @@ public class SlothTest {
 	}
 
 	@Test
-	public void test_recurse_() {
-		int here = sloth.here();
-		sloth.user_set(Sloth.LATESTXT, 1111);
-		sloth._recurse_();
-		assertEquals(1111, sloth.fetch(here));
-	}
-
-	@Test
 	public void test_immediate_() {
 		int w = sloth.header("IMM-WORD");
 		assertFalse(sloth.has_flag(w, Sloth.IMMEDIATE));

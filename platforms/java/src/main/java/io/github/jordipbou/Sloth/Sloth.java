@@ -1503,7 +1503,6 @@ public class Sloth {
 			unset_flag(get_latest(), HIDDEN);
 		}
 	}
-	void _recurse_() { compile(user_get(LATESTXT)); }
 	void _catch_() { _catch(pop()); }
 	void _throw_() {
 		int e = pop();
@@ -2217,7 +2216,6 @@ public class Sloth {
 		code(":", primitive((vm) -> vm._colon_()));
 		code(":NONAME", primitive((vm) -> vm._colon_no_name_()));
 		code(";", primitive((vm) -> vm._semicolon_())); _immediate_();
-		code("RECURSE", primitive((vm) -> vm._recurse_())); _immediate_();
 		code("IMMEDIATE", primitive((vm) -> vm._immediate_()));
 		code("POSTPONE", primitive((vm) -> vm._postpone_())); _immediate_();
 

@@ -1043,10 +1043,6 @@ export class Sloth {
     }
   }
 
-  _recurse_() {
-    this.compile(this.user_get(LATESTXT));
-  }
-
   _catch_() {
     this._catch(this.pop());
   }
@@ -1593,8 +1589,6 @@ export class Sloth {
     this.code(':', this.primitive((vm) => vm._colon_()));
     this.code(':NONAME', this.primitive((vm) => vm._colon_no_name_()));
     this.code(';', this.primitive((vm) => vm._semicolon_()));
-    this._immediate_();
-    this.code('RECURSE', this.primitive((vm) => vm._recurse_()));
     this._immediate_();
     this.code('IMMEDIATE', this.primitive((vm) => vm._immediate_()));
     this.code('POSTPONE', this.primitive((vm) => vm._postpone_()));
