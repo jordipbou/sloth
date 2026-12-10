@@ -8,17 +8,50 @@
 
 include minimal/minimal.fs
 
-\ Add-ons from minimal/prelude.fs, loaded so the workbench exposes the standard
-\ word sets the layer is allowed to use.
-include minimal/stack.fs
-include minimal/double.fs
-include minimal/strings.fs
-include minimal/arithmetic.fs
-include minimal/control-structures.fs
-include minimal/memory.fs
-include minimal/compiling-words.fs
-include minimal/defining-words.fs
-include minimal/numeric-output.fs
-include minimal/file-access.fs
-include minimal/error-handling.fs
-include minimal/interpretive-conditionals.fs
+\ \ Add-ons from minimal/prelude.fs, loaded so the workbench exposes the standard
+\ \ word sets the layer is allowed to use.
+\ include minimal/stack.fs
+\ include minimal/double.fs
+\ include minimal/strings.fs
+\ include minimal/arithmetic.fs
+\ include minimal/control-structures.fs
+\ include minimal/memory.fs
+\ include minimal/compiling-words.fs
+\ include minimal/defining-words.fs
+\ include minimal/numeric-output.fs
+\ include minimal/file-access.fs
+\ include minimal/error-handling.fs
+\ include minimal/interpretive-conditionals.fs
+
+\ Words required for comments
+primitive REFILL
+primitive DROP
+\ Words required for creating a variable
+primitive CREATE
+primitive HERE
+primitive !
+primitive CELLS
+primitive ALLOT
+\ Words required for ?: conditional compilation
+primitive :
+primitive WORD
+primitive FIND
+primitive SWAP
+primitive =
+primitive DUP
+primitive +
+primitive SOURCE
+primitive >R
+primitive R>
+primitive UM*
+primitive INVERT
+primitive >IN
+primitive ;
+\ Words required for ?\ multiline conditional compilation
+primitive IMMEDIATE
+
+\ Required kernel words on non Sloth forths
+primitive GET-CURRENT
+primitive SET-CURRENT
+
+
