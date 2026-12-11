@@ -240,42 +240,6 @@ INTERNAL-WORDLIST FORTH-WORDLIST 2 SET-ORDER
 
 \ -- Some constants ---------------------------------------
 
-INTERNAL-WORDLIST SET-CURRENT
-
-\ Displacement for Buffers allocated after HERE. 
-\ If HERE moves the buffers addresses are not longer valid.
-
-\ The buffers are:
-\ counted string buffer - 64 chars from HERE - 256 chars size
-\ two strings buffer - 256 chars from cbuf - 256 chars size
-\ numeric output buffer - 256 chars from sbuf - 200 chars size
-\ pad - 200 chars from nbuf - size dependant on free space
-
-64 \ Starting address, 64 bytes ahead of HERE,
-   \ no need to multiply by CHAR
-?CONSTANT (CBUF-DISPLACEMENT)	\ Counted string buffer
-
-\ The maximum length of a counted string as per the standard
-\ must be at least 255, so we use 256 chars for the counted
-\ strings buffer.
-
-(CBUF-DISPLACEMENT) 256 CHARS +
-?CONSTANT (SBUF-DISPLACEMENT)	\ String buffer
-
-?VARIABLE (SBUF-POS) \ String buffer cursor position
-0 (SBUF-POS) !
- 
-256
-?CONSTANT (SBUF-MAX-LENGTH) \ String buffer max length in chars
-
-(SBUF-DISPLACEMENT) (SBUF-MAX-LENGTH) CHARS +
-?CONSTANT (NBUF-DISPLACEMENT)	\ Numeric output buffer
-
-(NBUF-DISPLACEMENT) 200 CHARS +
-?CONSTANT (PAD-DISPLACEMENT)	\ PAD
-
-FORTH-WORDLIST SET-CURRENT
-
 -1
 ?CONSTANT TRUE
 
@@ -311,8 +275,7 @@ FORTH-WORDLIST SET-CURRENT
 ?\ ;
 
 ?: RDROP ( -- ) ( R: x -- ) 
-?\		POSTPONE R> POSTPONE DROP 
-?\ ; IMMEDIATE
+?\		POSTPONE R> POSTPONE DROP ; IMMEDIATE
 
 \ ?: RPICK ( n -- x ) ( R: xn ... x0 -- xn ... x0 )
 \ ?\		DUP 0= IF DROP R> R@ SWAP >R EXIT THEN
@@ -321,9 +284,7 @@ FORTH-WORDLIST SET-CURRENT
 
 \ Not ANS
 ?: -ROT ( x1 x2 x3 -- x3 x1 x2 ) ROT ROT ;
-
 ?: TUCK ( x1 x2 -- x2 x1 x2 ) >R R@ SWAP R> ;
-
 ?: ROLL ( xu xu-1 ... x0 u -- xu-1 ... x0 xu ) 
 ?\		DUP IF 
 ?\			SWAP >R 1 - RECURSE R> SWAP EXIT 
@@ -682,7 +643,8 @@ FORTH-WORDLIST SET-CURRENT
 
 ?: BOUNDS ( c-addr1 u -- c-addr2 c-addr1 ) OVER + SWAP ;
 
-?: PAD ( -- c-addr ) HERE (PAD-DISPLACEMENT) + ;
+[UNDEFINED] PAD (?DEFFOUND) !
+?\ CREATE PAD 256 ALLOT
 
 ?: FILL ( c-addr u char -- ) 
 ?\		-ROT BEGIN 
@@ -1132,6 +1094,16 @@ SET-CURRENT
 
 \ == String literals ======================================
 
+INTERNAL-WORDLIST SET-CURRENT
+
+[UNDEFINED] S" (?DEFFOUND) !
+?\ CREATE (SBUF) 256 CHARS ALLOT
+?\ VARIABLE (SBUF-POS)
+?\ 0 (SBUF-POS) !
+?\ 256 CONSTANT (SBUF-MAX-LENGTH)
+
+FORTH-WORDLIST SET-CURRENT
+ 
 \ SLITERAL and CLITERAL add a 0 to the end of the string
 \ literal to make it more interoperable with the C 
 \ implementation.
@@ -1173,7 +1145,7 @@ SET-CURRENT
 \ fits, if not copy to the beginning overwriting the content.
 \ The buffer has enough space for two 80 characters strings, 
 \ as required by the standard.
-?\			HERE (SBUF-DISPLACEMENT) +
+?\			(SBUF)
 ?\			OVER (SBUF-MAX-LENGTH) (SBUF-POS) @ - < IF
 ?\				(SBUF-POS) @ CHARS +
 ?\				OVER (SBUF-POS) @ + (SBUF-POS) !

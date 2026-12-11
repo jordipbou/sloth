@@ -78,3 +78,13 @@ primitive <
 primitive WORDLIST
 primitive GET-ORDER
 primitive SET-ORDER
+
+\ Controlling state
+primitive STATE
+
+\ Stack shuffling
+primitive EXIT
+
+\ More arithmetic operations
+primitive UM/MOD
+primitive THROW
