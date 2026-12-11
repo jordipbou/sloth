@@ -5,8 +5,6 @@
 
 include kernel.fs
 
-\ The shared layer. ans.4th includes tools.4th, strings.4th, locals.4th and
-\ double.4th itself.
 include ../../4th/ans.4th
 
 \ The Forth 2012 test suite resolves its own files relative to runtests.fth.

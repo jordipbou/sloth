@@ -1,38 +1,84 @@
-\ ANS Forth host surface for the shared Sloth layer.
+\ Minimal host environment for the shared Sloth Forth layer.
 \
-\ Based on the Minimal Forth Workbench (uho/minimal, see minimal/README.md):
-\ load the workbench and its add-on word sets, which leaves only the `minimal`
-\ wordlist in the search order. The shared layer's `?:` mechanism keeps every
-\ word the workbench already provides and defines the rest in Forth; a reference
-\ to any host word outside `minimal` is therefore an isolation failure.
+\ Builds one wordlist (`kernel`) holding only the host words listed below, then
+\ leaves only that wordlist in the search order. The layer's `?:` keeps the
+\ words provided here and defines the rest in Forth; a reference to any host
+\ word outside this wordlist is therefore an isolation failure.
+\
+\ The primitive-import technique is adapted from the Minimal Forth Workbench,
+\ https://github.com/uho/minimal
+\
+\ The MIT License (MIT)
+\ Copyright (c) 2015 Ulrich Hoffmann
+\
+\ Permission is hereby granted, free of charge, to any person obtaining a copy
+\ of this software and associated documentation files (the "Software"), to deal
+\ in the Software without restriction, including without limitation the rights
+\ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+\ copies of the Software, and to permit persons to whom the Software is
+\ furnished to do so, subject to the following conditions:
+\
+\ The above copyright notice and this permission notice shall be included in all
+\ copies or substantial portions of the Software.
+\
+\ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+\ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+\ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+\ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+\ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+\ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+\ SOFTWARE.
 
-include minimal/minimal.fs
+\ -- Build a wordlist whose entries alias host words ----------
 
-\ \ Add-ons from minimal/prelude.fs, loaded so the workbench exposes the standard
-\ \ word sets the layer is allowed to use.
-\ include minimal/stack.fs
-\ include minimal/double.fs
-\ include minimal/strings.fs
-\ include minimal/arithmetic.fs
-\ include minimal/control-structures.fs
-\ include minimal/memory.fs
-\ include minimal/compiling-words.fs
-\ include minimal/defining-words.fs
-\ include minimal/numeric-output.fs
-\ include minimal/file-access.fs
-\ include minimal/error-handling.fs
-\ include minimal/interpretive-conditionals.fs
+: tick ( "<spaces>name" -- comp-xt exec-xt flag )
+    STATE @ >R
+    ] >IN @ >R  BL WORD FIND
+    IF R> >IN !
+        POSTPONE [  BL WORD FIND
+    ELSE R> DROP
+        DROP 0 0 FALSE
+    THEN
+    R> IF ] ELSE POSTPONE [ THEN ;
 
-\ Words required for comments
+: immediate-alias ( comp-xt exec-xt "<spaces>name" -- )
+    CREATE , , IMMEDIATE DOES> STATE @ IF CELL+ THEN @ EXECUTE ;
+
+: non-immediate-alias ( comp-xt exec-xt "<spaces>name" -- )
+    CREATE , , IMMEDIATE DOES> STATE @ IF CELL+ @ COMPILE, ELSE @ EXECUTE THEN ;
+
+wordlist CONSTANT kernel
+
+: primitive ( "<spaces>name" -- )
+    get-order
+        kernel 1 SET-ORDER
+        >IN @ >R  tick  R> >IN !  NIP NIP
+        0= IF
+            forth-wordlist 1 SET-ORDER
+            >IN @ >R  tick  R> >IN !  DUP 0= ABORT" primitive: ?"
+            0< IF non-immediate-alias ELSE immediate-alias THEN
+        ELSE
+            CR BL WORD COUNT TYPE ."  is already defined."
+        THEN
+    SET-ORDER ;
+
+kernel SET-CURRENT
+
+\ -- Host primitives ----------------------------------------
+
+primitive INCLUDE
+
+\ Initial comments 
 primitive REFILL
 primitive DROP
-\ Words required for creating a variable
+
+\ Conditional compilation
 primitive CREATE
 primitive HERE
 primitive !
 primitive CELLS
 primitive ALLOT
-\ Words required for ?: conditional compilation
+
 primitive :
 primitive WORD
 primitive FIND
@@ -47,44 +93,94 @@ primitive UM*
 primitive INVERT
 primitive >IN
 primitive ;
-\ Words required for \ end of line comments.
+primitive @
 primitive IMMEDIATE
-\ Words required for [DEFINED] and [UNDEFINED]
-primitive =
 
-\ Required kernel words on non Sloth forths
 primitive GET-CURRENT
 primitive SET-CURRENT
-GET-CURRENT CONSTANT FORTH-WORDLIST
 
-\ The layer's default wordlist is the workbench's own wordlist.
+primitive RSHIFT
+primitive AND
+primitive C!
+primitive CHARS
 primitive RECURSE
 primitive LITERAL
 primitive POSTPONE
-
-\ Variables and constants
 primitive DOES>
 
-\ Control words
 primitive AHEAD
-primitive AGAIN
 primitive IF
+primitive AGAIN
 primitive UNTIL
 
-\ Multi-line paren
 primitive <
-
-\ Search order
-primitive WORDLIST
-primitive GET-ORDER
-primitive SET-ORDER
-
-\ Controlling state
-primitive STATE
-
-\ Stack shuffling
+primitive C@
 primitive EXIT
 
-\ More arithmetic operations
-primitive UM/MOD
-primitive THROW
+\ \ Memory
+\ primitive ,
+\ primitive C,
+\ primitive ALIGN
+\ primitive ALIGNED
+\ primitive CHAR+
+\ primitive CELL+
+\ primitive UNUSED
+\ primitive MOVE
+\ 
+\ \ Arithmetic and logic
+\ primitive LSHIFT
+\ primitive UM/MOD
+\ 
+\ \ Compiling
+\ primitive :NONAME
+\ primitive COMPILE,
+\ primitive [
+\ primitive ]
+\ primitive '
+\ primitive [']
+\ 
+\ \ Defining
+\ primitive >BODY
+\ 
+\ \ Input and parsing
+\ primitive \
+\ primitive EVALUATE
+\ primitive PARSE
+\ primitive PARSE-NAME
+\ primitive SAVE-INPUT
+\ primitive RESTORE-INPUT
+\ primitive INCLUDED
+\ 
+\ \ Output and input device
+\ primitive KEY
+\ primitive KEY?
+\ primitive EMIT
+\ 
+\ \ Exceptions and execution
+\ primitive CATCH
+\ primitive THROW
+\ primitive EXECUTE
+\ 
+\ \ State and environment
+\ primitive STATE
+\ primitive BASE
+\ primitive SOURCE-ID
+\ 
+\ \ Search order
+\ primitive GET-ORDER
+\ primitive SET-ORDER
+\ primitive WORDLIST
+\ 
+\ \ Control structures (loops are left to the layer)
+\ primitive THEN
+\ primitive ELSE
+\ primitive BEGIN
+\ primitive WHILE
+\ primitive REPEAT
+\ 
+\ \ Ending a session
+\ primitive BYE
+
+\ -- Install -------------------------------------------------
+kernel CONSTANT FORTH-WORDLIST
+kernel 1 SET-ORDER
