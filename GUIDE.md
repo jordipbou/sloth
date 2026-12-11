@@ -117,9 +117,10 @@ stored in `>IN`. The definitions are at the top of `4th/ans.4th`.
 
 This is how a bootstrap can already provide a word (for example `NOOP` or
 `TO`) and still load the shared file. It is also why the file contains
-non-ANS words: `INTERNAL-WORDLIST`, `(TO!)`, `NAME>LINK` and friends are
-part of the Sloth bootstrap contract. A portable ANS-only file would be a
-separate project; it is not this file.
+non-ANS words: `(TO!)`, `NAME>LINK` and friends are part of the Sloth
+bootstrap contract. `INTERNAL-WORDLIST` is not one of them: the layer creates it
+from the ANS `WORDLIST` word. A portable ANS-only file would be a separate
+project; it is not this file.
 
 ## Porting
 

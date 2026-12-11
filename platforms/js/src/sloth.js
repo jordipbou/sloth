@@ -14,8 +14,7 @@ export const FLOAT_STACK_SIZE = 64;
 export const CBUF = 64;
 
 export const HERE = 0;
-export const INTERNAL_WL = 1 * sCELL;
-export const FORTH_WL = 2 * sCELL;
+export const FORTH_WL = 1 * sCELL;
 
 export const CURRENT = 0 * sCELL;
 export const ORDER = 1 * sCELL;
@@ -176,15 +175,13 @@ export class Sloth {
     this.u = this.putByteBuffer(new Uint8Array(usize));
     this.ts = this.putByteBuffer(new Uint8Array(2048));
 
-    this.store(HERE, 3 * sCELL);
-    this.store(INTERNAL_WL, 0);
+    this.store(HERE, 2 * sCELL);
     this.store(FORTH_WL, 0);
 
     this.user_set(CURRENT, this.to_abs(FORTH_WL));
-    this.user_set(ORDER, 2);
+    this.user_set(ORDER, 1);
     this.user_set(LOCALS_WORDLIST, 0);
     this.user_set(CONTEXT, this.to_abs(FORTH_WL));
-    this.user_set(CONTEXT + sCELL, this.to_abs(INTERNAL_WL));
   }
 
   check_data_stack(n, r) {
@@ -1510,7 +1507,7 @@ export class Sloth {
     this.code('(?BRANCH)', this.primitive((vm) => vm._zbranch_()));
 
     this.user_variable('(CURRENT)', CURRENT, this.to_abs(FORTH_WL));
-    this.user_variable('#ORDER', ORDER, 2);
+    this.user_variable('#ORDER', ORDER, 1);
     this.user_variable('(LOCALS-WORDLIST)', LOCALS_WORDLIST, 0);
     this.user_variable('CONTEXT', CONTEXT, this.to_abs(FORTH_WL));
     this.user_variable('BASE', BASE, 10);
@@ -1605,9 +1602,9 @@ export class Sloth {
     this.code('DEBUG', this.primitive((vm) => vm._debug_()));
 
     this.code('(ENVIRONMENT)', this.primitive((vm) => vm._environment_()));
+    this.code('FORTH-WORDLIST', this.primitive((vm) => vm.push(vm.to_abs(FORTH_WL))));
 
     this.code('(SELF)', this.primitive((vm) => vm._self_()));
-    this.code('(DICT)', this.primitive((vm) => vm.push(vm.to_abs(0))));
     this.code('(EMPTY-RETURN-STACK)', this.primitive((vm) => {
       vm.rp = 0;
     }));

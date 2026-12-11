@@ -92,11 +92,10 @@ test_context_init(void) {
 	TEST_ASSERT_EQUAL(1024, x->uz);
 	TEST_ASSERT_EQUAL(-1, x->jmpbuf_idx);
 	TEST_ASSERT_EQUAL(*((CELL*)(x->d + 0 * sCELL)),
-	                  x->d + 3 * sCELL);
-	TEST_ASSERT_EQUAL(*((CELL*)(x->d + 1 * sCELL)), 0);
-	TEST_ASSERT_EQUAL(*((CELL*)(x->d + 2 * sCELL)), 0);
-	TEST_ASSERT_EQUAL(*((CELL*)(x->u + 0 * sCELL)),
 	                  x->d + 2 * sCELL);
+	TEST_ASSERT_EQUAL(*((CELL*)(x->d + 1 * sCELL)), 0);
+	TEST_ASSERT_EQUAL(*((CELL*)(x->u + 0 * sCELL)),
+	                  x->d + 1 * sCELL);
 }
 
 void
@@ -236,15 +235,15 @@ test_memory(void) {
 	sloth_user_set(x, 1000, 111);
 	TEST_ASSERT_EQUAL(111, sloth_user_get(x, 1000));
 
-	TEST_ASSERT_EQUAL(x->d + 3 * sCELL, sloth_here(x));
+	TEST_ASSERT_EQUAL(x->d + 2 * sCELL, sloth_here(x));
 	sloth_allot(x, sCELL);
-	TEST_ASSERT_EQUAL(x->d + 4 * sCELL, sloth_here(x));
+	TEST_ASSERT_EQUAL(x->d + 3 * sCELL, sloth_here(x));
 
 	sloth_allot(x, suCHAR);
-	TEST_ASSERT_EQUAL(x->d + 5 * sCELL,
+	TEST_ASSERT_EQUAL(x->d + 4 * sCELL,
 	                  sloth_aligned(sloth_here(x)));
 	sloth_align_(x);
-	TEST_ASSERT_EQUAL(x->d + 5 * sCELL, sloth_here(x));
+	TEST_ASSERT_EQUAL(x->d + 4 * sCELL, sloth_here(x));
 
 	sloth_push(x, 99);
 	sloth_push(x, sloth_to_abs(x, 1000));
@@ -296,17 +295,17 @@ test_here_(void) {
 
 void
 test_compilation(void) {
-	TEST_ASSERT_EQUAL(x->d + 3 * sCELL, sloth_here(x));
+	TEST_ASSERT_EQUAL(x->d + 2 * sCELL, sloth_here(x));
 	sloth_comma(x, 13);
-	TEST_ASSERT_EQUAL(x->d + 4 * sCELL, sloth_here(x));
+	TEST_ASSERT_EQUAL(x->d + 3 * sCELL, sloth_here(x));
 	TEST_ASSERT_EQUAL(13,
-	                  sloth_fetch(x, x->d + 3 * sCELL));
+	                  sloth_fetch(x, x->d + 2 * sCELL));
 
 	sloth_c_comma(x, 17);
-	TEST_ASSERT_EQUAL(x->d + 4 * sCELL + suCHAR,
+	TEST_ASSERT_EQUAL(x->d + 3 * sCELL + suCHAR,
 	                  sloth_here(x));
 	TEST_ASSERT_EQUAL(
-	    17, sloth_c_fetch(x, x->d + 4 * sCELL));
+	    17, sloth_c_fetch(x, x->d + 3 * sCELL));
 }
 
 /* -- Headers -------------------------------------- */
@@ -364,19 +363,19 @@ test_headers(void) {
 	    sloth_here(x));
 	TEST_ASSERT_EQUAL(sloth_aligned(sloth_here(x)),
 	                  sloth_here(x));
-	TEST_ASSERT_EQUAL(x->d + 3 * sCELL,
+	TEST_ASSERT_EQUAL(x->d + 2 * sCELL,
 	                  sloth_get_latest(x));
 	TEST_ASSERT_EQUAL(0,
-	                  sloth_fetch(x, x->d + 3 * sCELL));
+	                  sloth_fetch(x, x->d + 2 * sCELL));
 	TEST_ASSERT_EQUAL(sloth_here(x),
-	                  sloth_fetch(x, x->d + 4 * sCELL));
+	                  sloth_fetch(x, x->d + 3 * sCELL));
 	TEST_ASSERT_EQUAL(
-	    0, sloth_c_fetch(x, x->d + 5 * sCELL));
+	    0, sloth_c_fetch(x, x->d + 4 * sCELL));
 	TEST_ASSERT_EQUAL(
 	    (uCHAR)strlen(name),
-	    sloth_c_fetch(x, x->d + 5 * sCELL + 1 * suCHAR));
+	    sloth_c_fetch(x, x->d + 4 * sCELL + 1 * suCHAR));
 	TEST_ASSERT_EQUAL_MEMORY(
-	    name, x->d + 5 * sCELL + 2 * suCHAR,
+	    name, x->d + 4 * sCELL + 2 * suCHAR,
 	    strlen(name));
 }
 
@@ -411,9 +410,9 @@ test_primitive_and_word_creation(void) {
 
 	sloth_code(x, "MY-PRIMITIVE", -1);
 	TEST_ASSERT_EQUAL(-1,
-	                  sloth_fetch(x, x->d + 4 * sCELL));
+	                  sloth_fetch(x, x->d + 3 * sCELL));
 	TEST_ASSERT_EQUAL_MEMORY(
-	    "MY-PRIMITIVE", x->d + 5 * sCELL + 2 * suCHAR,
+	    "MY-PRIMITIVE", x->d + 4 * sCELL + 2 * suCHAR,
 	    strlen("MY-PRIMITIVE"));
 }
 
@@ -742,10 +741,11 @@ test_throw_tier1_data_stack_underflow(void) {
 
 void
 test_throw_tier1_data_stack_overflow(void) {
-	F prims[] = {&sloth_here_,      &sloth_find_,
-	             &sloth_source_,    &sloth_unused_,
-	             &sloth_self_,      &sloth_dict_,
-	             &sloth_save_input_};
+	F prims[]
+	    = {&sloth_here_,      &sloth_find_,
+	       &sloth_source_,    &sloth_unused_,
+	       &sloth_self_,      &sloth_forth_wordlist_,
+	       &sloth_save_input_};
 	int j;
 	for (j = 0; j < 7; j++) {
 		CELL p = sloth_primitive(x, prims[j]);
@@ -3752,14 +3752,11 @@ test_bootstrap_user_area(void) {
 
 	TEST_ASSERT_EQUAL(sloth_to_abs(x, SLOTH_FORTH_WL),
 	                  sloth_user_get(x, SLOTH_CURRENT));
-	TEST_ASSERT_EQUAL(2, sloth_user_get(x, SLOTH_ORDER));
+	TEST_ASSERT_EQUAL(1, sloth_user_get(x, SLOTH_ORDER));
 	TEST_ASSERT_EQUAL(
 	    0, sloth_user_get(x, SLOTH_LOCALS_WORDLIST));
 	TEST_ASSERT_EQUAL(sloth_to_abs(x, SLOTH_FORTH_WL),
 	                  sloth_user_get(x, SLOTH_CONTEXT));
-	TEST_ASSERT_EQUAL(
-	    sloth_to_abs(x, SLOTH_INTERNAL_WL),
-	    sloth_user_get(x, SLOTH_CONTEXT + sCELL));
 	TEST_ASSERT_EQUAL(10, sloth_user_get(x, SLOTH_BASE));
 	TEST_ASSERT_EQUAL(0, sloth_user_get(x, SLOTH_STATE));
 	TEST_ASSERT_EQUAL(0, sloth_user_get(x, SLOTH_IBUF));

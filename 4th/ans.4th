@@ -1,11 +1,10 @@
 REFILL For now, we can only use REFILL for comments.
 DROP
 
-CREATE (?DEFFOUND) 0 HERE ! 1 CELLS ALLOT
+REFILL -- Basic conditional compilation -------------------
+DROP
 
-REFILL ?: is a simple implementation of conditional
-REFILL compilation.
-DROP DROP
+CREATE (?DEFFOUND) 0 HERE ! 1 CELLS ALLOT
 
 : ?: 
 	32 WORD FIND 
@@ -23,112 +22,101 @@ DROP DROP
 	(?DEFFOUND) !
 ;
 
-REFILL ?\ allows multiline conditional compilation.
-DROP
-
 : ?\ (?DEFFOUND) @ INVERT 2 + >IN ! ; IMMEDIATE
 
 ?: \ SOURCE >IN ! DROP ; IMMEDIATE
 
 \ End of line comments can be used now.
 
-\ SLOTH v1.0
+?: [UNDEFINED] \ ( "<sapces>name ..." -- flag )
+?\		32 WORD FIND SWAP DROP 0 =
+?\ ; IMMEDIATE
 
-\ `?:` and `?\` implement SLOTH conditional compilation. The mechanism,
-\ why it exists and the branchless skip are described in GUIDE.md,
-\ "Conditional compilation"; the definitions are above.
+?: [DEFINED] \ ( "<spaces>name ..." -- flag )
+?\		32 WORD FIND SWAP DROP 0 = INVERT
+?\ ; IMMEDIATE
 
-\ As per ANS Forth standard, all definition names are created and used in
-\ upper case. (I prefer upper case for definitions and lower case for use,
-\ but upper case is easier to read.)
+\ == Welcome to SLOTH v1.0 ANS Forth implementation ==
 
-\ -- Required non ANS words -------------------------------
+\ Following the ANS Forth standard, all words are defined
+\ and used in upper case. 
 
-\ This file targets SLOTH and uses non-ANS words; a portable ANS-only file
-\ would be a separate project. See GUIDE.md, "The Forth layer".
+\ First an explanation of conditional compilation as 
+\ defined above:
 
-\ INTERNAL-WORDLIST is a variable-based wordlist; it is part of the Sloth
-\ contract, not an ANS word. See GUIDE.md, "The Forth layer".
+\ ?: parses the next name and looks it up. Stores the
+\ result in (?DEFFOUND) and rewrites >IN to ignore the
+\ line or just ignore the first character.
 
-\ -- No operation -----------------------------------------
+\ ?\ sets >IN to 2 if (?DEFFOUND) is false and sets
+\ >IN to 1 if (?DEFFOUND) is true.
 
-?: NOOP ;
+\ ?\ allows extending ?: single-line conditional
+\ compilation into multi-line conditional
+\ compilation.
+
+\ -- ANS and non-ANS required host primitives -------------
+
+\ The required words to bootstrap this 2012 ANS Forth
+\ implementation are:
+
+\ TODO
+
+\ Some of that words are not ANS and are platform dependent
+\ so in order to use this file based only on ANS words the
+\ next words need to be implemented also:
+
+\ GET-CURRENT SET-CURRENT
+
+\ and this words will not be required anymore:
+
+\ (CURRENT)
 
 \ -- Compilation wordlist ---------------------------------
 
 \ Defining GET-CURRENT and SET-CURRENT here allows changing
 \ between FORTH-WORDLIST and INTERNAL-WORDLIST from the
-\ beginning and no overpopulate FORTH-WORDLIST.
+\ beginning and not overpopulate FORTH-WORDLIST.
 
-\ Kernel word
-?: GET-CURRENT (CURRENT) @ ; \ ( -- wid )
-\ Kernel word
-?: SET-CURRENT (CURRENT) ! ; \ ( wid -- )
-
-\ -- Variables shared with the host -----------------------
-
-\ HERE is stored in address 0 in the dictionary
-
-\ Kernel word
-?: INTERNAL-WORDLIST	(DICT) 1 CELLS + ;
-\ Kernel word
-?: FORTH-WORDLIST		(DICT) 2 CELLS + ;
+?: GET-CURRENT (CURRENT) @ ; \ ( -- wid ) KERNEL
+?: SET-CURRENT (CURRENT) ! ; \ ( wid -- ) KERNEL
 
 FORTH-WORDLIST SET-CURRENT
 
-\ Kernel word
-?: SOURCE-ID (SOURCE-ID) @ ; \ ( -- 0 | -1 | fileid )
-
-\ -- Adjusting BASE ---------------------------------------
-
-?: DECIMAL	10 BASE ! ; \ ( -- )
-?: HEX		16 BASE ! ; \ ( -- )
-
 \ -- Basic stack shuffling --------------------------------
 
-?: OVER		>R DUP R> SWAP ; \ ( x1 x2 -- x1 x2 x1 )
-
-?: ROT		>R SWAP R> SWAP ; \ ( x1 x2 x3 -- x2 x3 x1 )
-
-?: R@		R> R> DUP SWAP >R SWAP >R ; \ ( -- x ) ( R: x -- x )
+?: OVER	>R DUP R> SWAP ; \ ( x1 x2 -- x1 x2 x1 )
+?: ROT	>R SWAP R> SWAP ; \ ( x1 x2 x3 -- x2 x3 x1 )
+?: R@	R> R> DUP SWAP >R SWAP >R ; \ ( -- x ) ( R: x -- x )
+?: NIP	SWAP DROP ; \ ( x1 x2 -- x2 )
 
 \ -- Basic arithmetic --------------------------------------
 
-?: -		INVERT 1 + + ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
-?: *		UM* DROP ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
-
-?: 1+		1 + ; \ ( n1 | u1 -- n2 | u2 )
-?: 1-		1 - ; \ ( n1 | u1 -- n2 | u2 )
-
-?: 2*		2 * ; \ ( x1 -- x2 )
-
-\ ( x1 -- x2 )
-?: 2/		DUP 1 RSHIFT SWAP -1 1 RSHIFT INVERT AND + ;
+?: -	INVERT 1 + + ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
+?: *	UM* DROP ; \ ( n1 | u1 n2 | u2 -- n3 | u3 )
+?: 1+	1 + ; \ ( n1 | u1 -- n2 | u2 )
+?: 1-	1 - ; \ ( n1 | u1 -- n2 | u2 )
+?: 2*	2 * ; \ ( x1 -- x2 )
+?: 2/	\ ( x1 -- x2 )
+?\		DUP 1 RSHIFT SWAP -1 1 RSHIFT INVERT AND + ;
 
 \ -- Bit\Logic --------------------------------------------
 
 ?: NEGATE	INVERT 1+ ; \ ( n1 -- n2 )
-
-?: OR		INVERT SWAP INVERT AND INVERT ; \ ( x1 x2 -- x3 )
+?: OR	INVERT SWAP INVERT AND INVERT ; \ ( x1 x2 -- x3 )
 ?: XOR \ ( x1 x2 -- x3 ) 
-?\		OVER OVER INVERT AND >R SWAP INVERT AND R> OR 
-?\ ;
+?\		OVER OVER INVERT AND >R SWAP INVERT AND R> OR ;
 
 \ -- Compilation ------------------------------------------
 
 ?: ,		HERE ! 1 CELLS ALLOT ; \ ( x -- )
 ?: C,		HERE C! 1 CHARS ALLOT ; \ ( char -- )
-
-\ Kernel word
-?: COMPILE,	, ; \ ( x -- ) 
-\ Kernel word
-?: RECURSE	(LATESTXT) @ COMPILE, ; IMMEDIATE \ ( -- )
-
-\ Kernel word
-?: LITERAL POSTPONE (LIT) , ; IMMEDIATE \ ( C: x -- ) ( -- x )
-
-?: ' 32 WORD FIND DROP ; \ ( "<spaces>name" -- xt ) 
-
+?: COMPILE,	, ; \ ( x -- ) KERNEL 
+?: RECURSE	\ ( -- ) KERNEL
+?\		(LATESTXT) @ COMPILE, ; IMMEDIATE
+?: LITERAL \ ( C: x -- ) ( -- x) KERNEL
+?\		POSTPONE (LIT) , ; IMMEDIATE
+?: '		32 WORD FIND DROP ; \ ( "<spaces>name" -- xt )
 ?: ['] \ ( "<spaces>name" -- ) ( R: -- xt ) 
 ?\		' POSTPONE LITERAL 
 ?\ ; IMMEDIATE
@@ -137,12 +125,11 @@ FORTH-WORDLIST SET-CURRENT
 
 ?: VARIABLE CREATE 0 , ; \ ( "<spaces>name" -- ) 
 ?: CONSTANT CREATE , DOES> @ ; \ ( x "<spaces>name" -- ) 
-
 ?: 2VARIABLE CREATE 0 , 0 , ; \ ( "<spaces>name" -- )
-
-?: BUFFER: CREATE ALLOT ; \ ( u "<spaces>name" -- ; -- a-addr ) 
-
-?: VALUE CREATE 1 , , DOES> 1 CELLS + @ ; \ ( x "<spaces>name" -- ) 
+?: BUFFER: \ ( u "<spaces>name" -- ; -- a-addr ) 
+?\		CREATE ALLOT ;
+?: VALUE \ ( x "<spaces>name" -- )
+?\		CREATE 1 , , DOES> 1 CELLS + @ ;
 
 \ -- Control structures -----------------------------------
 
@@ -150,46 +137,28 @@ FORTH-WORDLIST SET-CURRENT
 \ usefulness. Some more complicated words (like DO/LOOP)
 \ are not implemented now.
 
-\ Kernel word -- (BRANCH)
-?: AHEAD \ ( C: -- orig ) ( -- ) 
-?\		POSTPONE (BRANCH) HERE 0 , 
-?\ ; IMMEDIATE
+[DEFINED] (BRANCH) 
+[DEFINED] (?BRANCH)
+AND (?DEFFOUND) !
+?\ : AHEAD \ ( C: -- orig ) ( -- ) 
+?\		POSTPONE (BRANCH) HERE 0 , ; IMMEDIATE
+?\ : AGAIN \ ( C: dest -- ) ( -- ) 
+?\		POSTPONE (BRANCH) HERE - , ; IMMEDIATE
+?\ : IF \ ( C: -- orig ) ( x -- ) 
+?\		POSTPONE (?BRANCH) HERE 0 , ; IMMEDIATE
+?\ : UNTIL \ ( C: dest -- ) ( x -- ) 
+?\		POSTPONE (?BRANCH) HERE - , ; IMMEDIATE
 
-\ Kernel word -- (?BRANCH)
-?: IF \ ( C: -- orig ) ( x -- ) 
-?\		POSTPONE (?BRANCH) HERE 0 , 
-?\ ; IMMEDIATE
-
-\ Kernel word -- depends on IF implementation
 ?: THEN \ ( C: -- orig ) ( -- ) 
-?\		HERE OVER - SWAP ! 
-?\ ; IMMEDIATE
-
+?\		HERE OVER - SWAP ! ; IMMEDIATE
 ?: ELSE \ ( C: orig1 -- orig2 ) ( -- ) 
-?\		POSTPONE AHEAD SWAP POSTPONE THEN 
-?\ ; IMMEDIATE
-
+?\		POSTPONE AHEAD SWAP POSTPONE THEN ; IMMEDIATE
 ?: BEGIN \ ( C: -- dest ) ( -- ) 
-?\		HERE 
-?\ ; IMMEDIATE
-
-\ PLATFORM DEPENDENT (depends on implementation of ?BRANCH)
-?: UNTIL \ ( C: dest -- ) ( x -- ) 
-?\		POSTPONE (?BRANCH) HERE - , 
-?\ ; IMMEDIATE
-
-\ PLATFORM DEPENDENT (depends on implementation of BRANCH)
-?: AGAIN \ ( C: dest -- ) ( -- ) 
-?\		POSTPONE (BRANCH) HERE - , 
-?\ ; IMMEDIATE
-
+?\		HERE ; IMMEDIATE
 ?: WHILE \ ( C: dest -- orig dest ) ( x -- ) 
-?\		POSTPONE IF SWAP 
-?\ ; IMMEDIATE
-
+?\		POSTPONE IF SWAP ; IMMEDIATE
 ?: REPEAT \ ( C: orig dest -- ) ( -- ) 
-?\		POSTPONE AGAIN POSTPONE THEN 
-?\ ; IMMEDIATE
+?\		POSTPONE AGAIN POSTPONE THEN ; IMMEDIATE
 
 \ -- Multi-line paren -------------------------------------
 
@@ -218,6 +187,56 @@ FORTH-WORDLIST SET-CURRENT
 ?\		ELSE 1 >IN !
 ?\		THEN
 ?\	;
+
+\ -- Search order -----------------------------------------
+
+\ A wordlist is implemented as [head(word)][next(wid)]
+[UNDEFINED] WORDLIST (?DEFFOUND) !
+?\ VARIABLE (WORDLISTS)	\ Linked list of wordlists
+?\ : WORDLIST ( -- wid )
+?\		HERE				\ wid - address of this wordlist
+?\		0 ,					\ wordlist head initialization
+?\		(WORDLISTS) @ ,		\ wordlist next initialization
+?\		DUP (WORDLISTS) !	\ store this wordlist 
+?\ ;
+
+WORDLIST CONSTANT INTERNAL-WORDLIST
+
+\ Implementation taken from the ANS Forth Standard 
+\ reference implementation, rewritten with 
+\ BEGIN/WHILE/REPEAT because DO/LOOP is defined later 
+\ in this file.
+
+?: GET-ORDER ( -- wid1 ... widn n )
+?\		0
+?\		BEGIN DUP #ORDER @ < WHILE
+?\			DUP #ORDER @ SWAP - 1-
+?\			CELLS CONTEXT + @
+?\			SWAP 1+
+?\		REPEAT DROP
+?\		#ORDER @
+?\ ;
+
+?: SET-ORDER ( wid1 ... widn n -0 )
+?\		DUP -1 = IF
+?\			DROP INTERNAL-WORDLIST FORTH-WORDLIST 2
+?\		THEN
+?\		DUP #ORDER !
+?\		BEGIN DUP WHILE
+?\			#ORDER @ OVER - CELLS CONTEXT +
+?\			ROT SWAP !
+?\			1-
+?\		REPEAT DROP
+?\ ;
+
+?: ALSO ( -- ) GET-ORDER OVER SWAP 1+ SET-ORDER ;
+
+?: DEFINITIONS ( -- ) GET-ORDER OVER SET-CURRENT SET-ORDER ;
+?: FORTH ( -- ) GET-ORDER NIP FORTH-WORDLIST SWAP SET-ORDER ;
+?: ONLY ( -- ) -1 SET-ORDER ;
+?: PREVIOUS ( -- ) GET-ORDER NIP 1- SET-ORDER ;
+
+INTERNAL-WORDLIST FORTH-WORDLIST 2 SET-ORDER
 
 \ -- Some constants ---------------------------------------
 
@@ -303,7 +322,6 @@ FORTH-WORDLIST SET-CURRENT
 \ Not ANS
 ?: -ROT ( x1 x2 x3 -- x3 x1 x2 ) ROT ROT ;
 
-?: NIP ( x1 x2 -- x2 ) SWAP DROP ;
 ?: TUCK ( x1 x2 -- x2 x1 x2 ) >R R@ SWAP R> ;
 
 ?: ROLL ( xu xu-1 ... x0 u -- xu-1 ... x0 xu ) 
@@ -526,6 +544,8 @@ FORTH-WORDLIST SET-CURRENT
 ?\	; IMMEDIATE
 
 \ -- Forming definite loops -----------------------------
+
+?: NOOP ;
 
 \ This is a complete an ANS compatible implementation of
 \ DO/?DO/I/J/LEAVE/UNLOOP/LOOP/+LOOP using just ANS
@@ -790,41 +810,6 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- Search order -----------------------------------------
 
-\ Implementation taken from reference implementation in
-\ ANS Forth Standard
-
-?: GET-ORDER ( -- wid1 ... widn n )
-?\		#ORDER @ 0 ?DO
-?\			#ORDER @ I - 1- CELLS CONTEXT + @
-?\		LOOP
-?\		#ORDER @
-?\ ; 
-
-?: SET-ORDER ( wid1 ... widn n -0 )
-?\		DUP -1 = IF
-?\			DROP INTERNAL-WORDLIST FORTH-WORDLIST 2
-?\		THEN
-?\		DUP #order !
-?\		0 ?DO I CELLS context + ! LOOP
-?\ ;
-
-VARIABLE (WORDLISTS)	\ Linked list of wordlists
-
-\ A wordlist is implemented as [head(word)][next(wid)]:
-?: WORDLIST ( -- wid )
-?\		HERE				\ wid - address of this wordlist
-?\		0 ,					\ wordlist head initialization
-?\		(WORDLISTS) @ ,		\ wordlist next initialization
-?\		DUP (WORDLISTS) !	\ store this wordlist 
-?\ ;
-
-?: ALSO ( -- ) GET-ORDER OVER SWAP 1+ SET-ORDER ;
-
-?: DEFINITIONS ( -- ) GET-ORDER OVER SET-CURRENT SET-ORDER ;
-?: FORTH ( -- ) GET-ORDER NIP FORTH-WORDLIST SWAP SET-ORDER ;
-?: ONLY ( -- ) -1 SET-ORDER ;
-?: PREVIOUS ( -- ) GET-ORDER NIP 1- SET-ORDER ;
-
 ?: ORDER ( -- )
 ?\		CR GET-ORDER DUP . 0 ?DO . LOOP CR
 ?\		GET-CURRENT . CR
@@ -840,8 +825,7 @@ VARIABLE (WORDLISTS)	\ Linked list of wordlists
 VARIABLE (MARKER) \ HERE while defining, body while running
 VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 
-\ The two default wordlists FORTH-WORDLIST and 
-\ INTERNAL-WORDLIST have no link cell, so they are
+\ FORTH-WORDLIST has no link cell, so it is
 \ the fixed prelude of the (head, wid) pair list.
 
 ?: (MARKER-PAIR) ( wid -- next )
@@ -851,12 +835,11 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?: (MARKER-PAIRS) ( -- m )
 ?\		0 (WORDLISTS) @
 ?\		BEGIN DUP WHILE CELL+ @ SWAP 1+ SWAP REPEAT
-?\		DROP 2 +
+?\		DROP 1 +
 ?\ ;
 
 ?: (MARKER-STORE-PAIRS) ( -- )
 ?\		FORTH-WORDLIST (MARKER-PAIR) DROP
-?\		INTERNAL-WORDLIST (MARKER-PAIR) DROP
 ?\		(WORDLISTS) @ BEGIN DUP WHILE (MARKER-PAIR) REPEAT DROP
 ?\ ;
 
@@ -1087,16 +1070,6 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?\ ;
 
 \ -- ANS Forth conditional compilation --------------------
-
-\ Implementation taken from ANS reference implementation
-
-?: [DEFINED] ( "<spaces>name ..." -- flag ) 
-?\		BL WORD FIND NIP 0<>
-?\ ; IMMEDIATE
-
-?: [UNDEFINED] ( "<sapces>name ..." -- flag )
-?\		BL WORD FIND NIP 0=
-?\ ; IMMEDIATE
 
 \ Implementation of [IF] [ELSE] [THEN] by ruv, as seen in:
 \ https://forth-standard.org/standard/tools/BracketELSE
@@ -1520,6 +1493,11 @@ FORTH-WORDLIST SET-CURRENT
 
 [THEN]
 
+\ -- Adjusting BASE ---------------------------------------
+
+?: DECIMAL	10 BASE ! ; \ ( -- )
+?: HEX		16 BASE ! ; \ ( -- )
+
 \ -- S\" --------------------------------------------------
 
 \ Implementation taken from 
@@ -1934,6 +1912,10 @@ FORTH-WORDLIST SET-CURRENT
 \	' RECOGNIZERS-BASED-INTERPRET IS INTERPRET
 \	
 \	[THEN]
+
+\ Kernel word -- not used at all in this file but
+\ part of CORE and FILE wordsets.
+?: SOURCE-ID (SOURCE-ID) @ ; \ ( -- 0 | -1 | fileid )
 
 INCLUDE tools.4th
 INCLUDE strings.4th

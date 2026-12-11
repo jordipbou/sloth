@@ -37,19 +37,22 @@ load time, which is the isolation check.
 
 ## Status: unproven
 
-The layer does not load unmodified yet, which is expected. The first gap is
-`FIND`, at `4th/ans.4th:11`:
+The layer does not load unmodified yet, which is expected. The word-list change
+is in place: the host provides `FORTH-WORDLIST`, `GET-CURRENT` and `SET-CURRENT`
+as primitives, and `INTERNAL-WORDLIST` is created in `4th/ans.4th` from the ANS
+`WORDLIST` word (it is no longer a host word). `FORTH-WORDLIST` is bound to the
+workbench's own wordlist so `CURRENT` and the search order stay on the same
+wordlist. The load stops at the first Sloth-internal host word, `(LATESTXT)`, at
+`4th/ans.4th:104`:
 
 ```
-4th/ans.4th:11:10: error: Undefined word
-	32 WORD >>>FIND<<<
+4th/ans.4th:104:5: error: Undefined word
+		>>>(LATESTXT)<<< @ COMPILE, ; IMMEDIATE
 ```
 
-`FIND` is an ANS word that the workbench does not provide. After the missing ANS
-words are added to the kernel, the expected next gaps are the Sloth-internal
-words the layer still calls (`(DICT)`, `(CURRENT)`, `(LATESTXT)`, and friends),
-which are not ANS and are the real portability question. Extending the kernel or
-adapting the layer is the follow-up task.
+`(LATESTXT)` is not ANS; the same is expected for the other Sloth internals the
+layer still calls (`(SOURCE-POS)`, `(TO!)`, …). Extending the kernel or adapting
+the layer is the follow-up task.
 
 Gforth is the reference host. Other ANS Forth hosts (SwiftForth, iForth, …) are
 aspirational and untested.

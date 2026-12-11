@@ -47,11 +47,34 @@ primitive UM*
 primitive INVERT
 primitive >IN
 primitive ;
-\ Words required for ?\ multiline conditional compilation
+\ Words required for \ end of line comments.
 primitive IMMEDIATE
+\ Words required for [DEFINED] and [UNDEFINED]
+primitive =
 
 \ Required kernel words on non Sloth forths
 primitive GET-CURRENT
 primitive SET-CURRENT
+GET-CURRENT CONSTANT FORTH-WORDLIST
 
+\ The layer's default wordlist is the workbench's own wordlist.
+primitive RECURSE
+primitive LITERAL
+primitive POSTPONE
 
+\ Variables and constants
+primitive DOES>
+
+\ Control words
+primitive AHEAD
+primitive AGAIN
+primitive IF
+primitive UNTIL
+
+\ Multi-line paren
+primitive <
+
+\ Search order
+primitive WORDLIST
+primitive GET-ORDER
+primitive SET-ORDER

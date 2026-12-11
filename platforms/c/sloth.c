@@ -2554,9 +2554,9 @@ sloth_self_(X* x) {
 	sloth_push(x, (CELL)(uCELL)x);
 }
 void
-sloth_dict_(X* x) {
+sloth_forth_wordlist_(X* x) {
 	if (!sloth__check_data_stack(x, 0, 1)) return;
-	sloth_push(x, (CELL)x->d);
+	sloth_push(x, sloth_to_abs(x, SLOTH_FORTH_WL));
 }
 void
 sloth_empty_return_stack_(X* x) {
@@ -2619,7 +2619,7 @@ sloth_bootstrap_kernel(X* x) {
 
 	sloth_user_variable(x, "(CURRENT)", SLOTH_CURRENT,
 	                    sloth_to_abs(x, SLOTH_FORTH_WL));
-	sloth_user_variable(x, "#ORDER", SLOTH_ORDER, 2);
+	sloth_user_variable(x, "#ORDER", SLOTH_ORDER, 1);
 	sloth_user_variable(x, "(LOCALS-WORDLIST)",
 	                    SLOTH_LOCALS_WORDLIST, 0);
 	sloth_user_variable(x, "CONTEXT", SLOTH_CONTEXT,
@@ -2817,13 +2817,14 @@ sloth_bootstrap_kernel(X* x) {
 
 	sloth_code(x, "(ENVIRONMENT)",
 	           sloth_primitive(x, &sloth_environment_));
+	sloth_code(
+	    x, "FORTH-WORDLIST",
+	    sloth_primitive(x, &sloth_forth_wordlist_));
 
 	/* Non ANS helpers */
 
 	sloth_code(x, "(SELF)",
 	           sloth_primitive(x, &sloth_self_));
-	sloth_code(x, "(DICT)",
-	           sloth_primitive(x, &sloth_dict_));
 	sloth_code(
 	    x, "(EMPTY-RETURN-STACK)",
 	    sloth_primitive(x, &sloth_empty_return_stack_));
@@ -3047,24 +3048,19 @@ sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
 	x->output = sloth__default_output_;
 
 	/* Initialize HERE */
-	*((CELL*)(x->d + 0 * sCELL)) = x->d + 3 * sCELL;
-	/* Initialize INTERNAL-WORDLIST */
-	*((CELL*)(x->d + 1 * sCELL)) = 0;
+	*((CELL*)(x->d + 0 * sCELL)) = x->d + 2 * sCELL;
 	/* Initialize FORTH-WORDLIST (the default wordlist) */
-	*((CELL*)(x->d + 2 * sCELL)) = 0;
+	*((CELL*)(x->d + 1 * sCELL)) = 0;
 
 	/* Initialize CURRENT to point to FORTH-WORDLIST */
 	*((CELL*)x->u)
 	    = sloth_to_abs(x, SLOTH_FORTH_WL); /* CURRENT */
-	*((CELL*)(x->u + 1 * sCELL)) = 2; /* #ORDER */
+	*((CELL*)(x->u + 1 * sCELL)) = 1; /* #ORDER */
 	*((CELL*)(x->u + 2 * sCELL))
 	    = 0; /* LOCALS-WORDLIST */
 	/* CONTEXT 0 */
 	*((CELL*)(x->u + 3 * sCELL))
 	    = sloth_to_abs(x, SLOTH_FORTH_WL);
-	/* CONTEXT 1 */
-	*((CELL*)(x->u + 4 * sCELL))
-	    = sloth_to_abs(x, SLOTH_INTERNAL_WL);
 
 	sloth_user_set(x, SLOTH_PATH_START,
 	               x->u + SLOTH_PATHS);

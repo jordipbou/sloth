@@ -46,11 +46,9 @@ public class SlothTest {
 		assertEquals(32767, sloth.m[0].capacity());
 		assertEquals(1024, sloth.m[1].capacity());
 		assertEquals(2048, sloth.m[2].capacity());
-		assertEquals(3*sCELL, sloth.m[0].getInt(0*sCELL));
+		assertEquals(2*sCELL, sloth.m[0].getInt(0*sCELL));
 		assertEquals(0, sloth.m[0].getInt(1*sCELL));
-		assertEquals(0, sloth.m[0].getInt(2*sCELL));
-		assertEquals(0, sloth.m[0].getInt(3*sCELL));
-		assertEquals(2*sCELL, sloth.m[1].getInt(0*sCELL));
+		assertEquals(1*sCELL, sloth.m[1].getInt(0*sCELL));
 	}
 
 	/* -- Data and return stack ---------------------------- */
@@ -135,14 +133,14 @@ public class SlothTest {
 		// Ensure writing in user area does not overwrite dictionary
 		assertEquals(13, sloth.get(1000)); 
 
-		assertEquals(3*sCELL, sloth.here());
+		assertEquals(2*sCELL, sloth.here());
 		sloth.allot(sCELL);
-		assertEquals(4*sCELL, sloth.here());
+		assertEquals(3*sCELL, sloth.here());
 
 		sloth.allot(suCHAR);
-		assertEquals(5*sCELL, sloth.aligned(sloth.here()));
+		assertEquals(4*sCELL, sloth.aligned(sloth.here()));
 		sloth._align_();
-		assertEquals(5*sCELL, sloth.here());
+		assertEquals(4*sCELL, sloth.here());
 
 		sloth.push(99);
 		sloth.push(sloth.to_abs(1000, 0));
@@ -192,14 +190,14 @@ public class SlothTest {
 
 	@Test
 	public void test_compilation() {
-		assertEquals(3*sCELL, sloth.here());
+		assertEquals(2*sCELL, sloth.here());
 		sloth.comma(13);
-		assertEquals(4*sCELL, sloth.here());
-		assertEquals(13, sloth.fetch(3*sCELL));
+		assertEquals(3*sCELL, sloth.here());
+		assertEquals(13, sloth.fetch(2*sCELL));
 
 		sloth.c_comma((char)17);
-		assertEquals(4*sCELL + suCHAR, sloth.here());
-		assertEquals(17, sloth.c_fetch(4*sCELL));
+		assertEquals(3*sCELL + suCHAR, sloth.here());
+		assertEquals(17, sloth.c_fetch(3*sCELL));
 	}
 
 	/* -- Headers ------------------------------------------ */
@@ -246,10 +244,10 @@ public class SlothTest {
 		int w = sloth.header(name_addr, name.length());
 		assertEquals(sloth.aligned(w + 2*sCELL + 2*suCHAR + name.length()*suCHAR), sloth.here());
 		assertEquals(sloth.aligned(sloth.here()), sloth.here());
-		assertEquals(3*sCELL, sloth.get_latest());
-		assertEquals(sloth.here(), sloth.fetch(4*sCELL));
-		assertEquals(0, sloth.c_fetch(5*sCELL));
-		assertEquals(name, sloth.toString(5*sCELL + 2*suCHAR, sloth.c_fetch(5*sCELL + suCHAR)));
+		assertEquals(2*sCELL, sloth.get_latest());
+		assertEquals(sloth.here(), sloth.fetch(3*sCELL));
+		assertEquals(0, sloth.c_fetch(4*sCELL));
+		assertEquals(name, sloth.toString(4*sCELL + 2*suCHAR, sloth.c_fetch(4*sCELL + suCHAR)));
 	}
 
 	@Test
@@ -274,7 +272,7 @@ public class SlothTest {
 
 		int word = sloth.here();
 		sloth.code("MY-PRIMITIVE", -1);
-		assertEquals(-1, sloth.fetch(4*sCELL));
+		assertEquals(-1, sloth.fetch(3*sCELL));
 		assertEquals("MY-PRIMITIVE", sloth.toString(sloth.get_name_addr(word), sloth.get_namelen(word)));
 	}
 
@@ -2253,10 +2251,9 @@ public class SlothTest {
 		sloth.bootstrap();
 		
 		assertEquals(sloth.to_abs(Sloth.FORTH_WL), sloth.user_get(Sloth.CURRENT));
-		assertEquals(2, sloth.user_get(Sloth.ORDER));
+		assertEquals(1, sloth.user_get(Sloth.ORDER));
 		assertEquals(0, sloth.user_get(Sloth.LOCALS_WORDLIST));
 		assertEquals(sloth.to_abs(Sloth.FORTH_WL), sloth.user_get(Sloth.CONTEXT));
-		assertEquals(sloth.to_abs(Sloth.INTERNAL_WL), sloth.user_get(Sloth.CONTEXT + sCELL));
 		assertEquals(10, sloth.user_get(Sloth.BASE));
 		assertEquals(0, sloth.user_get(Sloth.STATE));
 		assertEquals(0, sloth.user_get(Sloth.IBUF));

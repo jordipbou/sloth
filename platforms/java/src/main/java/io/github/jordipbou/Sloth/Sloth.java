@@ -96,8 +96,7 @@ public class Sloth {
 	// -- Dictionary variables -----------------------------
 
 	public static final int HERE = 0;
-	public static final int INTERNAL_WL = 1*sCELL;
-	public static final int FORTH_WL = 2*sCELL;
+	public static final int FORTH_WL = 1*sCELL;
 
 	// -- User area variables and buffers ------------------
 	
@@ -168,17 +167,14 @@ public class Sloth {
 		ts = putByteBuffer(ByteBuffer.allocate(2048));
 
 		// Initialize HERE
-		m[d].putInt(0*sCELL, 3*sCELL);
-		// Initialize INTERNAL-WORDLIST
-		m[d].putInt(1*sCELL, 0);
+		m[d].putInt(0*sCELL, 2*sCELL);
 		// Initialize FORTH-WORDLIST (the default wordlist) */
-		m[d].putInt(2*sCELL, 0);
+		m[d].putInt(1*sCELL, 0);
 
 		m[u].putInt(0*sCELL, to_abs(FORTH_WL)); // CURRENT
-		m[u].putInt(1*sCELL, 2); // #ORDER
+		m[u].putInt(1*sCELL, 1); // #ORDER
 		m[u].putInt(2*sCELL, 0); // LOCALS-WORDLIST
 		m[u].putInt(3*sCELL, to_abs(FORTH_WL)); // CONTEXT 0
-		m[u].putInt(4*sCELL, to_abs(INTERNAL_WL)); // CONTEXT 
 }
 
 	// -- Data stack
@@ -2128,7 +2124,7 @@ public class Sloth {
 		code("(?BRANCH)", primitive((vm) -> vm._zbranch_()));
 		// Define user variables
 		user_variable("(CURRENT)", CURRENT, to_abs(FORTH_WL));
-		user_variable("#ORDER", ORDER, 2);
+		user_variable("#ORDER", ORDER, 1);
 		user_variable("(LOCALS-WORDLIST)", LOCALS_WORDLIST, 0);
 		user_variable("CONTEXT", CONTEXT, to_abs(FORTH_WL));
 		user_variable("BASE", BASE, 10);
@@ -2231,10 +2227,10 @@ public class Sloth {
 
 		// Environment queries
 		code("(ENVIRONMENT)", primitive((vm) -> vm._environment_()));
+		code("FORTH-WORDLIST", primitive((vm) -> vm.push(to_abs(FORTH_WL))));
 
 		// Primitives I don't like too much
 		code("(SELF)", primitive((vm) -> vm._self_()));
-		code("(DICT)", primitive((vm) -> vm.push(to_abs(0))));
 		code("(EMPTY-RETURN-STACK)", primitive((vm) -> vm.rp = 0));
 	}
 

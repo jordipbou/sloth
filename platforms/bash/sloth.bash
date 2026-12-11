@@ -49,8 +49,7 @@ UV_PATHS=124
 UV_INCLUDED_FILES=380
 UV_PRECISION=384
 
-FORTH_WL=8
-INTERNAL_WL=4
+FORTH_WL=4
 HIDDEN=1
 IMMEDIATE=2
 
@@ -789,7 +788,7 @@ p_environment() {
   esac
 }
 p_self() { push 1; }
-p_dict() { push 0; }
+p_forth_wordlist() { push "$FORTH_WL"; }
 p_empty_rs() { rp=0; }
 
 # --- MEMORY word set ---------------------------------------------------
@@ -1568,14 +1567,13 @@ p_require() {
 bootstrap() {
   build_char_tables
   MEM=(); S=(); R=(); PRIM=(); HASH=(); PXT=(); FILEFD=(); SRC_STACK=(); F=()
-  sp=0; rp=0; fp=0; ip=-1; HERE=12; THR=0; PN=0; LASTXT=0; NEXTFID=0
+  sp=0; rp=0; fp=0; ip=-1; HERE=8; THR=0; PN=0; LASTXT=0; NEXTFID=0
   HEAP_PTR=$((1 << 27))
-  MEM[1]=0; MEM[2]=0
+  MEM[1]=0
   store $(( USER_BASE + UV_CURRENT )) 8
-  store $(( USER_BASE + UV_ORDER )) 2
+  store $(( USER_BASE + UV_ORDER )) 1
   store $(( USER_BASE + UV_LOCALS_WORDLIST )) 0
   store $(( USER_BASE + UV_CONTEXT )) 8
-  store $(( USER_BASE + UV_CONTEXT + 4 )) 4
 
   code EXIT p_exit
   code '(LIT)' p_lit
@@ -1584,7 +1582,7 @@ bootstrap() {
   code '(?BRANCH)' p_zbranch
 
   user_variable '(CURRENT)' "$UV_CURRENT" 8
-  user_variable '#ORDER' "$UV_ORDER" 2
+  user_variable '#ORDER' "$UV_ORDER" 1
   user_variable '(LOCALS-WORDLIST)' "$UV_LOCALS_WORDLIST" 0
   user_variable CONTEXT "$UV_CONTEXT" 8
   user_variable BASE "$UV_BASE" 10
@@ -1669,7 +1667,7 @@ bootstrap() {
   code DEBUG p_debug
   code '(ENVIRONMENT)' p_environment
   code '(SELF)' p_self
-  code '(DICT)' p_dict
+  code 'FORTH-WORDLIST' p_forth_wordlist
   code '(EMPTY-RETURN-STACK)' p_empty_rs
   code ALLOCATE p_allocate
   code FREE p_free

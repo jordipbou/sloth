@@ -33,7 +33,7 @@ Every primitive takes `X*`, so several VMs can coexist and run concurrently in o
 
 ## 2. Memory model
 
-- The dictionary is one `calloc` block; the first three cells are `HERE`, the internal wordlist head and the FORTH wordlist head (`sloth.c:2504-2510`).
+- The dictionary is one `calloc` block; the first two cells are `HERE` and the FORTH wordlist head.
 - All stored addresses are **absolute native pointers** into that block (`sloth_to_abs`/`sloth_to_rel` only translate the fixed dictionary-header offsets, `sloth.c:120-121`).
 - `@ ! C@ C!` dereference raw pointers with no bounds or tag checks (`sloth.c:125-190`). This is why the C port can also touch arbitrary host memory, and why it is not sandboxed.
 - The user area is a fixed offset map: 16 search-order cells, `BASE`, `STATE`, `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`, `(LATESTXT)`, `(INTERPRET)`, path buffers and float precision (`sloth.h:177-222`).

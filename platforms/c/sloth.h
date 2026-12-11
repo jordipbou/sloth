@@ -355,9 +355,8 @@ typedef struct sloth_VM {
 
 /* -- Dictionary variables ------------------------- */
 
-#define SLOTH_HERE        0
-#define SLOTH_INTERNAL_WL 1 * sCELL
-#define SLOTH_FORTH_WL    2 * sCELL
+#define SLOTH_HERE     0
+#define SLOTH_FORTH_WL 1 * sCELL
 
 /* -- User area variables and buffers -------------- */
 
@@ -1033,7 +1032,7 @@ sloth_f_dot_s_(X* x);
 void
 sloth_self_(X* x);
 void
-sloth_dict_(X* x);
+sloth_forth_wordlist_(X* x);
 void
 sloth_empty_return_stack_(X* x);
 
