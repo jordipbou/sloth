@@ -137,18 +137,14 @@ FORTH-WORDLIST SET-CURRENT
 \ usefulness. Some more complicated words (like DO/LOOP)
 \ are not implemented now.
 
-[DEFINED] (BRANCH) 
-[DEFINED] (?BRANCH)
-AND (?DEFFOUND) !
-?\ : AHEAD \ ( C: -- orig ) ( -- ) 
+?: AHEAD \ ( C: -- orig ) ( -- ) 
 ?\		POSTPONE (BRANCH) HERE 0 , ; IMMEDIATE
-?\ : AGAIN \ ( C: dest -- ) ( -- ) 
+?: AGAIN \ ( C: dest -- ) ( -- ) 
 ?\		POSTPONE (BRANCH) HERE - , ; IMMEDIATE
-?\ : IF \ ( C: -- orig ) ( x -- ) 
+?: IF \ ( C: -- orig ) ( x -- ) 
 ?\		POSTPONE (?BRANCH) HERE 0 , ; IMMEDIATE
-?\ : UNTIL \ ( C: dest -- ) ( x -- ) 
+?: UNTIL \ ( C: dest -- ) ( x -- ) 
 ?\		POSTPONE (?BRANCH) HERE - , ; IMMEDIATE
-
 ?: THEN \ ( C: -- orig ) ( -- ) 
 ?\		HERE OVER - SWAP ! ; IMMEDIATE
 ?: ELSE \ ( C: orig1 -- orig2 ) ( -- ) 

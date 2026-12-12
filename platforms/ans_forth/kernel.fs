@@ -112,10 +112,30 @@ primitive AHEAD
 primitive IF
 primitive AGAIN
 primitive UNTIL
+primitive THEN
+primitive ELSE
+primitive BEGIN
+primitive WHILE
+primitive REPEAT
 
 primitive <
 primitive C@
 primitive EXIT
+
+primitive WORDLIST
+primitive GET-ORDER
+primitive SET-ORDER
+
+primitive STATE
+
+primitive UM/MOD
+
+primitive THROW
+primitive CATCH
+primitive EXECUTE
+
+primitive [:
+primitive ;]
 
 \ \ Memory
 \ primitive ,
