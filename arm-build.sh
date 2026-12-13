@@ -27,7 +27,6 @@ locals.4th=4th/locals.4th
 double.4th=4th/double.4th
 transient.4th=4th/transient.4th
 debug.4th=4th/debug.4th
-theforth.net/stack/1.0.0/Stack.4th=4th/theforth.net/stack/1.0.0/Stack.4th
 EOF
 
 cmake -DMANIFEST=build-arm/rom-manifest.txt \

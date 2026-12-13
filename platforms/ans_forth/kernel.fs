@@ -134,8 +134,10 @@ primitive THROW
 primitive CATCH
 primitive EXECUTE
 
-primitive [:
-primitive ;]
+primitive EMIT
+
+\ primitive [:
+\ primitive ;]
 
 \ \ Memory
 \ primitive ,

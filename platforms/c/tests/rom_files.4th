@@ -41,7 +41,6 @@ S" locals.4th" ROM-FILE? S" locals.4th is in the image" CHECK
 S" double.4th" ROM-FILE? S" double.4th is in the image" CHECK
 S" transient.4th" ROM-FILE? S" transient.4th is in the image" CHECK
 S" debug.4th" ROM-FILE? S" debug.4th is in the image" CHECK
-S" theforth.net/stack/1.0.0/Stack.4th" ROM-FILE? S" the stack library is in the image" CHECK
 
 \ Read and close an image file.
 S" ans.4th" R/O OPEN-FILE ( fid ior )

@@ -500,16 +500,38 @@ FORTH-WORDLIST SET-CURRENT
 ?\		THEN
 ?\	; IMMEDIATE
 
+\ -- Stack depth (needed to compile LEAVE) --------------
+
+\ This implementation of DEPTH requires that SWAP throws an
+\ exception if there are less than 2 items on the stack.
+?: DEPTH ( -- +n )
+?\		0 BEGIN
+?\			['] SWAP CATCH 0= WHILE
+?\			>R 1+
+?\		REPEAT
+?\		DUP 0= IF EXIT THEN
+?\		DUP BEGIN
+?\			?DUP WHILE
+?\			1- R> -ROT
+?\		REPEAT
+?\	;
+
 \ -- Forming definite loops -----------------------------
 
-?: NOOP ;
+\ DO/?DO/I/J/K/LEAVE/UNLOOP/LOOP/+LOOP using only ANS
+\ words. Everything is compiled inline into the current
+\ definition, so RECURSE and EXIT refer to it.
 
-\ This is a complete an ANS compatible implementation of
-\ DO/?DO/I/J/LEAVE/UNLOOP/LOOP/+LOOP using just ANS
-\ words without specific looping primitives, and just 
-\ requiring quotations outside ANS Forth (that I
-\ consider more important as primitives than a lot of
-\ other words).
+\ Run time: each loop keeps ( limit index ) on its own loop
+\ stack, so I J K also work in words called from the loop.
+\ EXIT requires UNLOOP first.
+
+\ Compile time: DO leaves a dest for LOOP. LEAVE compiles a
+\ forward branch whose orig is moved to (LEAVES), to be
+\ resolved by the matching LOOP. A 0 marks each new loop.
+
+\ Assumption: the control-flow stack is the data stack. An
+\ orig can have any size, DEPTH is used to measure it.
 
 \ Here, a trick with the basic conditional compilation
 \ is used. ?: sets a flag indicating if the word DO
@@ -521,102 +543,95 @@ FORTH-WORDLIST SET-CURRENT
 \ transformed to : and the following ?\ evaluate the
 \ rest of their lines, until another ?: is found.
 
-\ This allows conditional compilation in the style of
-\ [DEFINED] DO [IF] ... [THEN]
-\ with the limited amount of words that we have.
-
-?: DO POSTPONE [: OVER (LATESTXT) ! ['] NOOP ; IMMEDIATE
+[UNDEFINED] DO (?DEFFOUND) !
 
 ?\ INTERNAL-WORDLIST SET-CURRENT
 
-\ Create an indexable stack to store INDEX, LIMIT and QUOT
+?\ CREATE (LEAVES) 128 CELLS ALLOT
+?\ VARIABLE (LEAVES-DEPTH)
+?\ 0 (LEAVES-DEPTH) !
 
-?\ CREATE (LOOP-STACK) 90 CELLS ALLOT
-?\ VARIABLE (LSP)						\ LOOP-STACK-POINTER
-?\ 0 (LSP) !
+?\ : (>LEAVES) ( x -- )
+?\		(LEAVES) (LEAVES-DEPTH) @ CELLS + !
+?\		1 (LEAVES-DEPTH) +! ;
 
-?\ VARIABLE (LEAVE)
+?\ : (LEAVES>) ( -- x )
+?\		-1 (LEAVES-DEPTH) +!
+?\		(LEAVES) (LEAVES-DEPTH) @ CELLS + @ ;
 
-?\ : (IX)		(LOOP-STACK) (LSP) @ + 3 CELLS - ;
-?\ : (LX) 		(LOOP-STACK) (LSP) @ + 2 CELLS - ;
-?\ : (QX) 		(LOOP-STACK) (LSP) @ + 1 CELLS - ;
+\ Each entry is the cells of an orig followed by its size.
+?\ : (SAVE-ORIG) ( orig n -- )
+?\		DUP >R
+?\		BEGIN DUP WHILE SWAP (>LEAVES) 1- REPEAT DROP
+?\		R> (>LEAVES) ;
 
-?\ : (JX)		(LOOP-STACK) (LSP) @ + 6 CELLS - ;
-?\ : (KX) 		(LOOP-STACK) (LSP) @ + 9 CELLS - ;
+?\ : (RESOLVE-LEAVES) ( -- )
+?\		BEGIN (LEAVES>) ?DUP WHILE
+?\			BEGIN DUP WHILE (LEAVES>) SWAP 1- REPEAT DROP
+?\			POSTPONE THEN
+?\		REPEAT ;
 
-?\ : (LOOP-STACK-PUSH) (LSP) @ 3 CELLS + (LSP) ! ;
-?\ : (LOOP-STACK-POP) ( -- ) (LSP) @ 3 CELLS - (LSP) ! ;
+?\ 128 CONSTANT (LOOP-CELLS)
+?\ CREATE (LOOP-STACK) (LOOP-CELLS) CELLS ALLOT
+?\ VARIABLE (LP)
+?\ 0 (LP) !
 
-?\ : THEN, POSTPONE THEN ;
+?\ : (LTOP) ( -- a-addr ) (LOOP-STACK) (LP) @ CELLS + ;
 
-\ Algorithm for (LOOPCHECK) taken from pForth
-\ (pf_inner.c case ID_PLUS_LOOP)
-
-\ d = delta, o = oldDiff
-?\ : (LOOPCHECK) ( d o -- flag )
-?\		OVER OVER +	 \ ( d o (d+o) )
-?\		OVER XOR	 \ ( d o (d+o)^o )
-?\		-ROT XOR AND \ ( ((d+o)^o)&(d^o) )
-?\		0 >=
-?\ ;
-
-?\ : (DOLOOP) ( limit index quotation -- )
-?\		(LOOP-STACK-PUSH)
-?\		(QX) ! (IX) ! (LX) !
-?\		0 (LEAVE) !
-?\		BEGIN
-?\			(QX) @ EXECUTE			( delta )
-?\			(LEAVE) @ 0= WHILE		( delta )
-?\			(IX) @ (LX) @ -			( delta oldDiff )
-?\			OVER (IX) @ + (IX) !	( delta oldDiff ) 
-?\			(LOOPCHECK) WHILE
-?\		REPEAT THEN
-?\		(LEAVE) @ 0< IF
-?\			(LEAVE) @ 1+ (LEAVE) !
-?\			R> DROP
-?\			EXIT
-?\		ELSE (LEAVE) @ 2 < IF
-?\				(LOOP-STACK-POP)	
-?\				0 (LEAVE) !
-?\			THEN
-?\		THEN
-?\ ;
+?\ : (DO) ( limit index -- )
+?\		(LP) @ (LOOP-CELLS) = IF -7 THROW THEN
+?\		SWAP (LTOP) ! 1 (LP) +!
+?\		(LTOP) ! 1 (LP) +! ;
 
 ?\ FORTH-WORDLIST SET-CURRENT
 
-?\ : I ( -- n ) (IX) @ ;
-?\ : J ( -- n ) (JX) @ ;
-?\ : K ( -- n ) (KX) @ ;
+?\ : I ( -- n ) (LTOP) 1 CELLS - @ ;
+?\ : J ( -- n ) (LTOP) 3 CELLS - @ ;
+?\ : K ( -- n ) (LTOP) 5 CELLS - @ ;
 
-\ ?DO has been implemented following the next implementation:
-\ https://stackoverflow.com/a/78927304
+?\ : UNLOOP ( -- ) -2 (LP) +! ;
 
-?\ : ?DO ( C: -- do-sys ) ( n1 | u1 n2 | u2 -- ) ( R: -- loop-sys )
-?\ 		POSTPONE 2DUP POSTPONE =
-?\ 		POSTPONE IF POSTPONE 2DROP POSTPONE ELSE
-?\ 		POSTPONE [: OVER (LATESTXT) ! ['] THEN,
+\ THROW must also drop the loops it jumps out of
+?\ : CATCH ( i*x xt -- j*x 0 | i*x n )
+?\		(LP) @ >R CATCH R> (LP) ! ;
+
+?\ INTERNAL-WORDLIST SET-CURRENT
+
+\ Loop termination test taken from pForth (pf_inner.c,
+\ case ID_PLUS_LOOP): the loop ends when the index crosses
+\ the boundary between limit-1 and limit.
+?\ : (+LOOP) ( n -- done? )
+?\		I (LTOP) 2 CELLS - @ -	( n old )
+?\		OVER (LTOP) 1 CELLS - +!
+?\		2DUP + OVER XOR			( n old [n+old]^old )
+?\		ROT ROT XOR AND 0< ;
+
+?\ FORTH-WORDLIST SET-CURRENT
+
+?\ : DO ( C: -- do-sys ) ( n1 n2 -- )
+?\		0 (>LEAVES) POSTPONE (DO) POSTPONE BEGIN
 ?\ ; IMMEDIATE
 
-?\ : LEAVE ( -- )
-?\		1 POSTPONE LITERAL POSTPONE (LEAVE) POSTPONE ! POSTPONE EXIT
-?\ ; IMMEDIATE
- 
-?\ : LOOP ( C: do-sys -- ) ( -- ) ( R: loop-sys1 -- | loop-sys2 )
-?\		>R
-?\		1 POSTPONE LITERAL POSTPONE ;] POSTPONE (DOLOOP)
-?\		R> EXECUTE
+?\ : LEAVE ( -- ) ( R: loop-sys -- )
+?\		DEPTH >R POSTPONE AHEAD DEPTH R> - (SAVE-ORIG)
 ?\ ; IMMEDIATE
 
-?\ : +LOOP ( C: do-sys -- ) ( -- ) ( R: loop-sys1 -- | loop-sys2 )
-?\		>R
-?\		POSTPONE ;] POSTPONE (DOLOOP)
-?\		R> EXECUTE
+\ ?DO is DO followed by a LEAVE if index equals limit.
+?\ : ?DO ( C: -- do-sys ) ( n1 n2 -- )
+?\		0 (>LEAVES)
+?\		POSTPONE 2DUP POSTPONE (DO)
+?\		POSTPONE = POSTPONE IF POSTPONE LEAVE POSTPONE THEN
+?\		POSTPONE BEGIN
 ?\ ; IMMEDIATE
 
-?\ : UNLOOP
-?\		(LEAVE) @ 1- (LEAVE) !
-?\		(LOOP-STACK-POP)
-?\ ;
+?\ : +LOOP ( C: do-sys -- ) ( n -- )
+?\		POSTPONE (+LOOP)
+?\		POSTPONE UNTIL (RESOLVE-LEAVES) POSTPONE UNLOOP
+?\ ; IMMEDIATE
+
+?\ : LOOP ( C: do-sys -- ) ( -- )
+?\		1 POSTPONE LITERAL POSTPONE +LOOP
+?\ ; IMMEDIATE
 
 \ -- Strings (from CORE wordset) --------------------------
 
@@ -895,8 +910,18 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?\		THEN 
 ?\ ;
 
+GET-CURRENT INTERNAL-WORDLIST SET-CURRENT
+
+\ Character tests for *P
+?: (IN-STRING?) ( char c -- char flag )
+?\		OVER OVER 10 <> >R <> R> AND ;
+?: (BLANK?) ( c -- flag ) BL <= ;
+?: (NOT-BLANK?) ( c -- flag ) BL > ;
+
+SET-CURRENT
+
 ?: PARSE ( char "ccc<char>" -- c-addr u )
-?\		<P ROT [: OVER OVER 10 <> >R <> R> AND ;] *P DROP P> 
+?\		<P ROT ['] (IN-STRING?) *P DROP P> 
 ?\ ;
 
 ?: CHAR ( "<spaces>name" -- char ) BL PARSE DROP C@ ; 
@@ -905,7 +930,7 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?\ ; IMMEDIATE 
 
 ?: PARSE-NAME ( "<spaces>name<space>" -- c-addr u )
-?\		[: BL <= ;] *P <P [: BL > ;] *P P> 
+?\		['] (BLANK?) *P <P ['] (NOT-BLANK?) *P P> 
 ?\ ;
 
 \ -- Including source code --------------------------------
@@ -1006,7 +1031,7 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 \ Not ANS
 ?: TRAVERSE-ORDER ( i*x xt -- j*x )
 ?\		CONTEXT CONTEXT #ORDER @ 1- CELLS + DO
-?\			>R I R@ EXECUTE IF
+?\			I SWAP DUP >R EXECUTE IF
 \ The quotation continues on true and stops on false.
 ?\				
 ?\			ELSE
@@ -1060,22 +1085,6 @@ SET-CURRENT
 ?: [IF]		0= IF POSTPONE [ELSE] THEN ; IMMEDIATE \ ( flag -- )
 
 \ -- Stack visualization ----------------------------------
-
-[UNDEFINED] DEPTH [IF]
-\ This implementation of DEPTH requires that SWAP throws an
-\ exception if there are less than 2 items on the stack.
-: DEPTH ( -- +n )
-	0 BEGIN
-		['] SWAP CATCH 0= WHILE
-		>R 1+
-	REPEAT
-	DUP 0= IF EXIT THEN
-	DUP BEGIN
-		?DUP WHILE
-		1- R> -ROT
-	REPEAT
-;
-[THEN]
 
 [UNDEFINED] .S [IF]
 : .S ( -- )

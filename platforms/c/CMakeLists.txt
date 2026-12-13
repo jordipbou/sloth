@@ -142,7 +142,6 @@ set(SLOTH_ROM_FILES_DEFAULT
 		"double.4th=${SLOTH_ROM_DIR}/double.4th"
 		"transient.4th=${SLOTH_ROM_DIR}/transient.4th"
 		"debug.4th=${SLOTH_ROM_DIR}/debug.4th"
-		"theforth.net/stack/1.0.0/Stack.4th=${SLOTH_ROM_DIR}/theforth.net/stack/1.0.0/Stack.4th"
 )
 set(SLOTH_ROM_FILES
 		"${SLOTH_ROM_FILES_DEFAULT}"

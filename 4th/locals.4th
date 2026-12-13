@@ -2,17 +2,6 @@
 
 \ The word LOCALS| has not been implemented as is obsolescent.
 
-REQUIRE theforth.net/stack/1.0.0/Stack.4th
-
-\ The theforth.net stacks library does not include
-\ a word to update any item in the stack, so I define
-\ it here.
-
-: PUT-STACK ( x n stack-id -- )
-   2DUP DEPTH-STACK 0 SWAP WITHIN 0= IF -9 THROW THEN
-   CELL+ SWAP CELLS + !
-;	
-
 \ Transient memory is used to compile the code of locals
 \ and free that memory on semicolon.
 
@@ -21,11 +10,27 @@ REQUIRE transient.4th
 GET-CURRENT INTERNAL-WORDLIST SET-CURRENT
 
 16 CONSTANT (MAX-LOCALS)
-(MAX-LOCALS) STACK CONSTANT (LOCALS-STACK)
 VARIABLE (LOCALS-USED) 0 (LOCALS-USED) !
 
-: >L ( x -- ) ( L: -- x ) (locals-stack) >stack ;
-: L> ( -- ) (locals-stack) stack> drop ;
+\ The locals stack holds the locals of all active words, so
+\ it's bigger than the maximum number of locals per word.
+256 CONSTANT (LOCALS-STACK-SIZE)
+CREATE (LOCALS-STACK) (LOCALS-STACK-SIZE) CELLS ALLOT
+VARIABLE (LOCALS-DEPTH) 0 (LOCALS-DEPTH) !
+
+: >L ( x -- ) ( L: -- x )
+	(LOCALS-DEPTH) @ (LOCALS-STACK-SIZE) = IF -5 THROW THEN
+	(LOCALS-STACK) (LOCALS-DEPTH) @ CELLS + !
+	1 (LOCALS-DEPTH) +! ;
+: L> ( -- ) ( L: x -- )
+	(LOCALS-DEPTH) @ 0= IF -6 THROW THEN
+	-1 (LOCALS-DEPTH) +! ;
+
+\ Index 0 is the top of the locals stack
+: (L-ADDR) ( n -- a-addr )
+	(LOCALS-DEPTH) @ 1- SWAP - CELLS (LOCALS-STACK) + ;
+: (L@) ( n -- x ) (L-ADDR) @ ;
+: (L!) ( x n -- ) (L-ADDR) ! ;
 
 \ (LOCAL-DOES>) is executed when a local is found without
 \ a TO.
@@ -37,9 +42,11 @@ VARIABLE (LOCALS-USED) 0 (LOCALS-USED) !
 	(LOCALS-USED) @ 1- 
 	SWAP - 
 	POSTPONE LITERAL
-	(LOCALS-STACK) POSTPONE LITERAL 
-	POSTPONE PICK-STACK 
+	POSTPONE (L@)
 ;
+
+\ Lays down a new local, run thru ON-TRANSIENT
+: (NEW-LOCAL) ( c-addr u -- ) CREATE-NAME (LOCALS-USED) @ , ;
 
 SET-CURRENT
 
@@ -56,7 +63,7 @@ SET-CURRENT
 : (LOCAL) ( c-addr u -- )
 	?DUP 0<> IF
 		GET-CURRENT >R (LOCALS-WORDLIST) @ SET-CURRENT
-		[: CREATE-NAME (LOCALS-USED) @ , ;] ON-TRANSIENT IMMEDIATE
+		['] (NEW-LOCAL) ON-TRANSIENT IMMEDIATE
 		(LOCALS-USED) @ 1+ (LOCALS-USED) !
 		['] (LOCAL-DOES>) (DOES)
 		R> SET-CURRENT
@@ -88,9 +95,9 @@ SET-CURRENT
 		SWAP -
 		STATE @ IF
  			POSTPONE LITERAL
- 			(LOCALS-STACK) POSTPONE LITERAL POSTPONE PUT-STACK
+ 			POSTPONE (L!)
  		ELSE
- 			(LOCALS-STACK) PUT-STACK
+ 			(L!)
 		THEN
 	ELSE
 		FIND DROP >BODY
@@ -214,4 +221,3 @@ SET-CURRENT
 	SET-TMARKER 
 	ALLOT-LOCALS-WL
 ; IMMEDIATE
-
