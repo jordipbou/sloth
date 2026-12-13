@@ -84,15 +84,19 @@ and the rest of the language are Forth. See IMPLEMENTATION sections 7–11.
 
 `4th/ans.4th` is loaded after the bootstrap. It adds:
 
-- `IF/ELSE/THEN`, `BEGIN/UNTIL/WHILE/REPEAT`, `DO/LOOP`, `+LOOP`, `LEAVE`;
+- `IF/ELSE/THEN`, `BEGIN/UNTIL/WHILE/REPEAT`, `DO/?DO/LOOP/+LOOP`, `LEAVE`, `I/J/K`;
 - strings, `S"`, `C"`, `."`, `S\"`, number conversion and `COMPARE`;
 - defining tools, markers, `VALUE`/`DEFER`, wordlist tools, `DUMP`, `TRACE:`;
 - the optional floating-point and escaped-string layers.
 
-The loop words use a separate `(LOOP-STACK)`, not the return stack. That keeps
-`I`/`J` usable in words called from the loop and avoids `RPICK`; the cost is
-an `EXECUTE` per iteration. See [IMPLEMENTATION.md](platforms/c/IMPLEMENTATION.md)
-section 11 for the implementation.
+The loop words are compiled inline into the current definition; no quotation is
+involved, so `RECURSE` and `EXIT` refer to the enclosing word. Each loop keeps
+`( limit index )` on a separate `(LOOP-STACK)`, not the return stack, which keeps
+`I`/`J`/`K` usable in words called from the loop and avoids `RPICK`. `LEAVE`
+compiles a forward branch that the matching `LOOP`/`+LOOP` resolves, and `CATCH`
+restores the loop-stack pointer on an exception. See
+[IMPLEMENTATION.md](platforms/c/IMPLEMENTATION.md) section 11 for the
+implementation.
 
 `4th/spp` and `4th/arrays.4th` are additional Forth files; they are not part of
 the default load path.

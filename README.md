@@ -98,7 +98,7 @@ The matrix is authoritative for platform status. A target is verified when a nam
 | Web | [JavaScript](platforms/js/README.md) | browser host + in-memory FS; full Forth 2012 suite via `run-tests-web.sh` | verified |
 | 32-bit MCU | [C](platforms/c/README.md) | Cortex-M3 QEMU `mps2-an385`; boot + smoke via `run-tests-arm.sh` | verified on simulator (smoke) |
 | 16-bit MCU | [C](platforms/c/README.md) (cc65/sim6502) | `run-tests-16.sh`, `sim65`; not hardware | verified on simulator |
-| ANS Forth host | [minimal](platforms/ans_forth/README.md) | layer load + Forth 2012 suite on Gforth; does not load yet | unproven |
+| ANS Forth host | [minimal](platforms/ans_forth/README.md) | layer load + Forth 2012 suite on Gforth; load does not finish yet | unproven |
 | macOS | [C](platforms/c/README.md) | mentioned in the C README; no run; not a target | unproven |
 
 `bash` ([README](platforms/bash/README.md)) is an educational reference, not a target; it is not counted in the matrix.
@@ -121,7 +121,7 @@ Run the entry point for your target. Each builds and runs its suites and reports
 | Web (headless browser) | `./run-tests-web.sh` (needs Playwright and Chromium) |
 | ANS Forth host | `./run-tests-ans-forth.sh` (needs `gforth`; skipped when absent) |
 
-`run-tests.sh` first runs `check-repo-boundary.sh` (the repository boundary), then the C unit tests and Forth 2012 suite through CTest (`c89_core`, the Rom and no-host configurations, and the C++ targets with `SLOTH_BUILD_CPP=ON`), then Java JUnit and `--test`, then JavaScript `node --test` and `--test` plus the C-vs-JS differential. It also runs `run-tests-ans-forth.sh` when `gforth` is on `PATH`; the `ans_forth` target is unproven (the shared layer does not load on that host yet), so its failure is reported and not counted until it is verified. `SLOTH_TEST_BASH=1` adds the slow bash self-tests and the C-vs-bash differential. The `sloth_forth` baseline is 1 for the default build (the `-0.4999E FROUND` case) and 0 without floating point; Java and JavaScript are at 0.
+`run-tests.sh` first runs `check-repo-boundary.sh` (the repository boundary), then the C unit tests and Forth 2012 suite through CTest (`c89_core`, the Rom and no-host configurations, and the C++ targets with `SLOTH_BUILD_CPP=ON`), then Java JUnit and `--test`, then JavaScript `node --test` and `--test` plus the C-vs-JS differential. It also runs `run-tests-ans-forth.sh` when `gforth` is on `PATH`; the `ans_forth` target is unproven (the shared layer does not finish loading on that host yet), so its failure is reported and not counted until it is verified. `SLOTH_TEST_BASH=1` adds the slow bash self-tests and the C-vs-bash differential. The `sloth_forth` baseline is 1 for the default build (the `-0.4999E FROUND` case) and 0 without floating point; Java and JavaScript are at 0.
 
 For a single platform, its known failures and the exact suites it runs are documented in its README: [C](platforms/c/README.md#testing), [Java](platforms/java/README.md#testing), [JavaScript](platforms/js/README.md#testing), [bash](platforms/bash/README.md).
 

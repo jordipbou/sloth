@@ -2,8 +2,8 @@
 
 This target runs the shared Sloth Forth layer — `4th/ans.4th` and the files it
 includes — on an ANS Forth host instead of the Sloth VM. It is not a new VM
-port; it tests that the layer depends only on ANS Forth (plus the accepted
-extensions), by loading it on a restricted host word list and then running the
+port; it tests that the layer depends only on ANS Forth and the host surface in
+`kernel.fs`, by loading it on a restricted host word list and then running the
 Forth 2012 suite.
 
 ## Host: the kernel wordlist
@@ -25,7 +25,9 @@ load time, which is the isolation check.
 The kernel provides the low-level host words and the control structures
 (`IF`/`THEN`/`ELSE`/`BEGIN`/`WHILE`/`REPEAT`/`UNTIL`/`AGAIN`/`AHEAD`). It does
 **not** provide the loop words (`DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`,
-`LEAVE`, `UNLOOP`), so `ans.4th`'s own loop implementation is compiled.
+`LEAVE`, `UNLOOP`), so `ans.4th`'s own loop implementation is compiled. That
+implementation is inline and needs no quotations; `kernel.fs` does not import
+`[:`/`;]`.
 
 ## Files
 
@@ -37,19 +39,11 @@ The kernel provides the low-level host words and the control structures
 
 ## Status: unproven
 
-The kernel is now self-contained. Everything up to `4th/ans.4th:532` loads; with
-the loops left to the layer, the load then stops in the layer's loop
-implementation:
-
-```
-4th/ans.4th:532:16: error: Undefined word
-?: DO POSTPONE >>>[:<<< OVER (LATESTXT) ! ['] NOOP ; IMMEDIATE
-```
-
-Because `DO` is not in the kernel, `?: DO` compiles the quoting-based loop set,
-which currently needs Sloth's quotation words `[:`/`;]` and `(LATESTXT)`. Making
-that implementation portable — or deciding to use a host loop set — is the next
-task.
+The layer no longer needs quotations: the loop words are compiled inline in ANS
+Forth and `locals.4th` carries its own stack, so `kernel.fs` does not import
+`[:`/`;]`. The load does not finish yet; it currently stops in the loop support
+(`?DO` used by `TYPE`, `4th/ans.4th:675`) with a stack underflow. Run
+`./run-tests-ans-forth.sh` for the current error.
 
 Gforth is the reference host. Other ANS Forth hosts (SwiftForth, iForth, …) are
 aspirational and untested.

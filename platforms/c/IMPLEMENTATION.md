@@ -155,7 +155,7 @@ All compilation is in the primitives, in Forth-idiomatic style: build tokens wit
 - `CREATE` emits the 4-cell prologue `(RIP), 4*sCELL, EXIT, EXIT` (`sloth.c:1533-1546`). Executing it pushes the body address, then returns; `>BODY` in `ans.4th` is `4 CELLS +`.
 - `DOES>` compiles `LITERAL body-xt`, `(DOES)`, `EXIT`; at runtime `(DOES)` patches the first `EXIT` of the most recently created word with the does-body xt, i.e. self-modifying threaded code (`sloth.c:1330-1350`).
 - User variables are ordinary threaded words: header, then `(LIT) (u+d) EXIT`, i.e. they push their user-area address (`sloth.c:2200-2205`).
-- `[: ... ;]` compiles a quotation. `STATE` is used as a signed nesting counter: positive while compiling a definition, negative while compiling a top-level quotation, and `;]` compiles `EXIT`, patches the skip distance, restores `(LATESTXT)` and `STATE` (`sloth.c:752-791`). At interpret level the body address is left on the stack.
+- `[: ... ;]` compiles a quotation. `STATE` is used as a signed nesting counter: positive while compiling a definition, negative while compiling a top-level quotation, and `;]` compiles `EXIT`, patches the skip distance, restores `(LATESTXT)` and `STATE` (`sloth.c:752-791`). At interpret level the body address is left on the stack. The Forth layer no longer uses these words, so they are available to applications but not needed to load `ans.4th`.
 
 Supplementary structure comes from `ans.4th`, not the VM: `IF/ELSE/THEN`, `BEGIN/UNTIL/WHILE/REPEAT`, `DO/LOOP`, strings, etc., all built from the inline primitives above.
 
@@ -194,18 +194,31 @@ Source state is `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`. `SOURCE-
 
 Then the host includes `4th/ans.4th`; from that point the outer interpreter, `QUIT`, control structures and loops are Forth. `DEBUG` (`sloth.c:394-419`) is a primitive that runs three host-supplied xts (pre/instruction/post) and an inner-loop variant for tracing; `4th/debug.4th` builds `TRACE:` on it.
 
-## 11. Loops: why a separate stack
+## 11. Loops: inline bodies with a separate stack
 
-`ans.4th` implements `DO ?DO I J K LEAVE UNLOOP LOOP +LOOP` entirely in Forth, using:
+`ans.4th` implements `DO ?DO I J K LEAVE UNLOOP LOOP +LOOP` entirely in Forth.
+The body is compiled inline into the current definition, so there is no
+quotation and no per-iteration call; `RECURSE` and `EXIT` refer to the enclosing
+word. The machinery is:
 
-- a 90-cell `(LOOP-STACK)` with 3 cells per frame (limit, index, body quotation),
-- `(DOLOOP)` executing the body quotation with `EXECUTE` on every iteration,
-- pForth's overflow test in `(LOOPCHECK)`,
-- `I`/`J`/`K` reading the loop stack directly,
-- `LEAVE` setting `(LEAVE)` and doing `R> DROP EXIT` to unwind.
+- `(LOOP-STACK)` is 128 cells with 2 cells per frame `( limit index )`, so up to
+  64 loops can nest. `(LP)` is the frame pointer; `(DO)` throws `-7` when the
+  stack is full.
+- `I`/`J`/`K` read the frame directly (`(LTOP)` and 1/3/5 cells below it), so they
+  also work in words called from the loop.
+- `(+LOOP)` adds the increment to the index and uses pForth's overflow test
+  (`pf_inner.c`, `ID_PLUS_LOOP`) to detect crossing `limit`.
+- Compile time: `DO`/`?DO` compile `(DO)` and `BEGIN`; `LOOP` compiles a literal
+  `1` and `+LOOP`; `+LOOP` compiles `(+LOOP)`, `UNTIL`, `(RESOLVE-LEAVES)` and
+  `UNLOOP`.
+- `LEAVE` compiles an `AHEAD` whose orig size is measured with `DEPTH` and saved
+  in `(LEAVES)`; the matching `+LOOP` resolves those origs with
+  `(RESOLVE-LEAVES)`, so `LEAVE` lands on the loop's `UNLOOP`.
+- The layer redefines `CATCH` to save and restore `(LP)`, so a `THROW` out of a
+  loop unwinds the loop stack.
 
 The loop stack keeps `I`/`J` usable in words called from the loop and avoids
-`RPICK`; the cost is one `EXECUTE` per iteration. See
+`RPICK`. `EXIT` still requires `UNLOOP` first, as the standard says. See
 [../../GUIDE.md](../../GUIDE.md), "The Forth layer".
 
 ## 12. Properties and rough edges worth knowing
