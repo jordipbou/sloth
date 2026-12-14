@@ -10,8 +10,10 @@
 \ The first few perfect squares are 1*1= 1, 2*2=4, 3*3=9, 
 \ 4*4=16. Twelve for example is not a perfect square 
 \ because there is no natural number m so that m*m=12. 
-\ (This question is tricky if your programming language 
+\ (This question is tricky if your programming language
 \ makes it difficult to pass functions as arguments.)
+
+REQUIRE quotations.4th
 
 : on-all ( addr n xt -- )
 	-rot cells bounds do

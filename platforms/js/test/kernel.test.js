@@ -60,12 +60,6 @@ test('CREATE data area via RIP', () => {
   assert.equal(x.pop(), 42);
 });
 
-test('quotations', () => {
-  const x = newVm();
-  x.evaluate(': T [: 1 2 + ;] EXECUTE ; T');
-  assert.equal(x.pop(), 3);
-});
-
 test('EMIT writes bytes', () => {
   const cap = captureHost();
   const x = newVm(cap.host);
@@ -139,4 +133,22 @@ test('loads ans.4th and runs words', () => {
   assert.equal(cap.text().endsWith('123 '), true, 'output was: ' + JSON.stringify(cap.text()));
   x.evaluate('S" hi" TYPE');
   assert.equal(cap.text().endsWith('hi'), true, 'output was: ' + JSON.stringify(cap.text()));
+});
+
+test('loads quotations.4th', () => {
+  const cap = captureHost();
+  const x = new Sloth(524288, 1024, 1024, cap.host);
+  x.bootstrap();
+  File.bootstrap(x);
+  x.set_root_path(ROOT);
+  assert.equal(x.include('ans.4th'), 0, 'ans.4th include failed:\n' + cap.text() + cap.err());
+  assert.equal(x.include('quotations.4th'), 0, 'quotations.4th include failed:\n' + cap.text() + cap.err());
+  x.evaluate(': QADD [: 1 2 + ;] EXECUTE ; QADD .');
+  assert.equal(cap.text().endsWith('3 '), true, 'output was: ' + JSON.stringify(cap.text()));
+  x.evaluate('[: 6 7 * ;] EXECUTE .');
+  assert.equal(cap.text().endsWith('42 '), true, 'output was: ' + JSON.stringify(cap.text()));
+  x.evaluate(': QNEST [: [: 10 ;] ;] ; QNEST EXECUTE EXECUTE .');
+  assert.equal(cap.text().endsWith('10 '), true, 'output was: ' + JSON.stringify(cap.text()));
+  x.evaluate(': QREC [: DUP 1 > IF DUP 1- RECURSE THEN ;] EXECUTE ; 3 QREC + + .');
+  assert.equal(cap.text().endsWith('6 '), true, 'output was: ' + JSON.stringify(cap.text()));
 });

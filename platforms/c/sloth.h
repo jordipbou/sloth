@@ -737,16 +737,6 @@ sloth_fliteral(X* x, FCELL n);
 
 #endif
 
-/* -- Quotations ----------------------------------- */
-
-void
-sloth_quotation_(X* x);
-void
-sloth_start_quotation_(X* x);
-
-void
-sloth_end_quotation_(X* x);
-
 /* -- End work session ----------------------------- */
 
 void

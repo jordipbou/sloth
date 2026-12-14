@@ -664,32 +664,6 @@ export class Sloth {
     this.ip = this.aligned(this.ip + l + 2);
   }
 
-  _quotation_() {
-    const d = this.op();
-    this.push(this.ip);
-    this.ip = (this.ip + d) | 0;
-  }
-
-  _start_quotation_() {
-    const state = this.user_get(STATE);
-    this.user_set(STATE, state <= 0 ? state - 1 : state + 1);
-    if (this.user_get(STATE) === -1) this.push(this.here() + 2 * sCELL);
-    this.push(this.user_get(LATESTXT));
-    this.compile(this.get_xt(this.find_word('(QUOTATION)')));
-    this.push(this.here());
-    this.comma(0);
-    this.user_set(LATESTXT, this.here());
-  }
-
-  _end_quotation_() {
-    const s = this.user_get(STATE);
-    const a = this.pop();
-    this.compile(this.get_xt(this.find_word('EXIT')));
-    this.store(a, (this.here() - a - sCELL) | 0);
-    this.user_set(LATESTXT, this.pop());
-    this.user_set(STATE, s < 0 ? s + 1 : s - 1);
-  }
-
   _environment_() {
     if (!this.check_data_stack(1, 1)) return;
     switch (this.pop()) {
@@ -1574,12 +1548,6 @@ export class Sloth {
     this.code('INCLUDED', this.primitive((vm) => vm._included_()));
 
     this.code('FIND', this.primitive((vm) => vm._find_()));
-
-    this.code('(QUOTATION)', this.primitive((vm) => vm._quotation_()));
-    this.code('[:', this.primitive((vm) => vm._start_quotation_()));
-    this._immediate_();
-    this.code(';]', this.primitive((vm) => vm._end_quotation_()));
-    this._immediate_();
 
     this.code('BYE', this.primitive((vm) => vm._bye_()));
 

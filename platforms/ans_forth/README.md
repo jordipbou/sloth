@@ -26,8 +26,9 @@ The kernel provides the low-level host words and the control structures
 (`IF`/`THEN`/`ELSE`/`BEGIN`/`WHILE`/`REPEAT`/`UNTIL`/`AGAIN`/`AHEAD`). It does
 **not** provide the loop words (`DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`,
 `LEAVE`, `UNLOOP`), so `ans.4th`'s own loop implementation is compiled. That
-implementation is inline and needs no quotations; `kernel.fs` does not import
-`[:`/`;]`.
+implementation is inline and needs no quotations, and `kernel.fs` does not
+import `[:`/`;]`. `4th/quotations.4th` is not included; load it explicitly if
+wanted (it needs `(LATESTXT)`, which this host does not provide).
 
 ## Files
 

@@ -338,7 +338,6 @@ p_c_string() {
   push "$ip"
   ip=$(( (ip + l + 2 + 3) & ~3 ))
 }
-p_quotation() { local d=${MEM[$(( ip >> 2 ))]:-0}; ((ip += sCELL)); push "$ip"; ip=$(( ip + d )); }
 
 # --- Primitives: stack -------------------------------------------------
 
@@ -728,25 +727,6 @@ p_does() {
   literal $(( HERE + 4 * sCELL ))
   xt_of '(DOES)'; compile "$XCT"
   xt_of EXIT; compile "$XCT"
-}
-p_start_quotation() {
-  user_get "$UV_STATE"; local state=$UGET
-  if (( state <= 0 )); then user_set "$UV_STATE" $(( state - 1 )); else user_set "$UV_STATE" $(( state + 1 )); fi
-  user_get "$UV_STATE"
-  if (( UGET == -1 )); then push $(( HERE + 2 * sCELL )); fi
-  user_get "$UV_LATESTXT"; push "$UGET"
-  xt_of '(QUOTATION)'; compile "$XCT"
-  push "$HERE"
-  comma 0
-  user_set "$UV_LATESTXT" "$HERE"
-}
-p_end_quotation() {
-  user_get "$UV_STATE"; local s=$UGET
-  local a=${S[sp-1]}; ((sp--))
-  xt_of EXIT; compile "$XCT"
-  store "$a" $(( HERE - a - sCELL ))
-  ((sp--)); user_set "$UV_LATESTXT" "${S[sp]}"
-  if (( s < 0 )); then user_set "$UV_STATE" $(( s + 1 )); else user_set "$UV_STATE" $(( s - 1 )); fi
 }
 
 # --- Primitives: exceptions --------------------------------------------
@@ -1644,11 +1624,6 @@ bootstrap() {
   code REQUIRED p_required
   code REQUIRE p_require
   code FIND p_find
-  code '(QUOTATION)' p_quotation
-  code '[:' p_start_quotation
-  pImmediate
-  code ';]' p_end_quotation
-  pImmediate
   code BYE p_bye
   code ':' p_colon
   code ':NONAME' p_colon_no_name

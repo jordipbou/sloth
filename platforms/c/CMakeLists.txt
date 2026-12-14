@@ -47,8 +47,8 @@ function(sloth_strict_c target)
 	if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 		target_compile_options(
 			${target}
-			PRIVATE $<$<COMPILE_LANGUAGE:C>:-pedantic-errors -Wall
-							-Wextra -fno-common>)
+			PRIVATE $<$<COMPILE_LANGUAGE:C>:-pedantic-errors
+							-Wall -Wextra -fno-common>)
 	endif()
 endfunction()
 
@@ -141,8 +141,7 @@ set(SLOTH_ROM_FILES_DEFAULT
 		"locals.4th=${SLOTH_ROM_DIR}/locals.4th"
 		"double.4th=${SLOTH_ROM_DIR}/double.4th"
 		"transient.4th=${SLOTH_ROM_DIR}/transient.4th"
-		"debug.4th=${SLOTH_ROM_DIR}/debug.4th"
-)
+		"debug.4th=${SLOTH_ROM_DIR}/debug.4th")
 set(SLOTH_ROM_FILES
 		"${SLOTH_ROM_FILES_DEFAULT}"
 		CACHE

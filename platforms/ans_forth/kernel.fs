@@ -136,8 +136,8 @@ primitive EXECUTE
 
 primitive EMIT
 
-\ primitive [:
-\ primitive ;]
+primitive [:
+primitive ;]
 
 \ \ Memory
 \ primitive ,

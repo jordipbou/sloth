@@ -13,16 +13,16 @@ sloth_f_nan(void) {
 	volatile FCELL zero = 0.0;
 	return zero / zero;
 }
-#define SLOTH_F_NAN()    sloth_f_nan()
+#define SLOTH_F_NAN() sloth_f_nan()
 #endif
 #define SLOTH_F_ISNAN(x) ((x) != (x))
 #define SLOTH_F_ISINF(x)                              \
 	(!SLOTH_F_ISNAN(x) && (x) - (x) != 0.0)
 
 #if defined(WINDOWS) && defined(_WIN64)
-#define SLOTH_CELL_FMT    "%lld"
+#define SLOTH_CELL_FMT "%lld"
 #if defined(__clang__) || defined(__GNUC__)
-#define SLOTH_CELL_ARG(v) (__extension__ (long long)(v))
+#define SLOTH_CELL_ARG(v) (__extension__(long long)(v))
 #else
 #define SLOTH_CELL_ARG(v) ((long long)(v))
 #endif
@@ -934,62 +934,6 @@ sloth_fliteral(X* x, FCELL n) {
 }
 
 #endif
-
-/* -- Quotations ----------------------------------- */
-
-void
-sloth_quotation_(X* x) {
-	CELL d = sloth_op(x);
-	sloth_push(x, x->ip);
-	x->ip += d;
-}
-
-void
-sloth_start_quotation_(X* x) {
-	CELL s = sloth_user_get(x, SLOTH_STATE);
-	/* If in interpret mode (state<=0), substract 1 */
-	/* from state. If in compile mode (state>0), add 1 */
-	/* to state. */
-	sloth_user_set(x, SLOTH_STATE,
-	               s <= 0 ? s - 1 : s + 1);
-	/* If in interpret mode and this is a first level */
-	/* quotation, push its starting address to be able */
-	/* to execute it later. */
-	if (sloth_user_get(x, SLOTH_STATE) == -1)
-		sloth_push(x, sloth_here(x) + 2 * sCELL);
-	/* Push latestXT to be save it while quotation is */
-	/* compiled. LatestXT is needed by recurse. */
-	sloth_push(x, sloth_user_get(x, SLOTH_LATESTXT));
-	sloth_compile(
-	    x, sloth_get_xt(
-	           x, sloth_find_word(x, "(QUOTATION)")));
-	/* Push HERE to be able to patch it later with the */
-	/* correct jump distance, and reserve 1 cell for */
-	/* it. */
-	sloth_push(x, sloth_here(x));
-	sloth_comma(x, 0);
-	/* Set latestXT to start of quotation, after */
-	/* (QUOTATION) and the cell with the jump */
-	/* distance. */
-	sloth_user_set(x, SLOTH_LATESTXT, sloth_here(x));
-}
-
-void
-sloth_end_quotation_(X* x) {
-	CELL s = sloth_user_get(x, SLOTH_STATE),
-	     a = sloth_pop(x);
-	/* Compile an EXIT at the end of the quotation. */
-	sloth_compile(
-	    x, sloth_get_xt(x, sloth_find_word(x, "EXIT")));
-	/* Store the correct jump distance in the reserved */
-	/* cell after the (QUOTATION) word. */
-	sloth_store(x, a, sloth_here(x) - a - sCELL);
-	/* Restore previous latestXT */
-	sloth_user_set(x, SLOTH_LATESTXT, sloth_pop(x));
-	/* Restore previous state */
-	sloth_user_set(x, SLOTH_STATE,
-	               s < 0 ? s + 1 : s - 1);
-}
 
 /* -- End work session ----------------------------- */
 
@@ -2759,19 +2703,6 @@ sloth_bootstrap_kernel(X* x) {
 
 	sloth_code(x, "FIND",
 	           sloth_primitive(x, &sloth_find_));
-
-	/* Quotations */
-
-	sloth_code(x, "(QUOTATION)",
-	           sloth_primitive(x, &sloth_quotation_));
-	sloth_code(
-	    x, "[:",
-	    sloth_primitive(x, &sloth_start_quotation_));
-	sloth_immediate_(x);
-	sloth_code(
-	    x, ";]",
-	    sloth_primitive(x, &sloth_end_quotation_));
-	sloth_immediate_(x);
 
 	/* End work session */
 

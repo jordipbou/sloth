@@ -532,27 +532,6 @@ public class Sloth {
 		push(ip);
 		ip = aligned(ip + (l + 2) * suCHAR);
 	}
-	// Quotations (not in ANS Forth yet)
-	void _quotation_() { int d = op(); push(ip); ip += d; }
-	void _start_quotation_() {
-		int state = user_get(STATE);
-		user_set(STATE, state <= 0 ? state - 1 : state + 1);
-		if (user_get(STATE) == -1) push(here() + 2*sCELL);
-		push(user_get(LATESTXT));
-		compile(get_xt(find_word("(QUOTATION)")));
-		push(here());
-		comma(0);
-		user_set(LATESTXT, here());
-	}
-	void _end_quotation_() {
-		int s = user_get(STATE);
-		int a = pop();
-		compile(get_xt(find_word("EXIT")));
-		store(a, here() - a - sCELL);
-		user_set(LATESTXT, pop());
-		user_set(STATE, s < 0 ? s + 1 : s - 1);
-	}
-
 	// Environment queries
 	void _environment_() {
 		if (!check_data_stack(1, 1)) return;
@@ -2199,11 +2178,6 @@ public class Sloth {
 
 		// Finding words
 		code("FIND", primitive((vm) -> vm._find_()));
-
-		// Quotations
-		code("(QUOTATION)", primitive((vm) -> vm._quotation_()));
-		code("[:", primitive((vm) -> vm._start_quotation_())); _immediate_();
-		code(";]", primitive((vm) -> vm._end_quotation_())); _immediate_();
 
 		// End work session
 		code("BYE", primitive((vm) -> vm._bye_()));

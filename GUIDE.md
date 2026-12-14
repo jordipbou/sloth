@@ -89,6 +89,10 @@ and the rest of the language are Forth. See IMPLEMENTATION sections 7–11.
 - defining tools, markers, `VALUE`/`DEFER`, wordlist tools, `DUMP`, `TRACE:`;
 - the optional floating-point and escaped-string layers.
 
+Quotations `[: ... ;]` (Forth 200x) are in `4th/quotations.4th` but are not loaded
+by default. `REQUIRE quotations.4th` (or `INCLUDE`) when you want them; the file
+needs `(LATESTXT)` and defines nothing on a host without it.
+
 The loop words are compiled inline into the current definition; no quotation is
 involved, so `RECURSE` and `EXIT` refer to the enclosing word. Each loop keeps
 `( limit index )` on a separate `(LOOP-STACK)`, not the return stack, which keeps
