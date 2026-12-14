@@ -1379,8 +1379,10 @@ S" FLOATING-STACK" ENVIRONMENT? [IF] DROP
 \ -- QUIT -------------------------------------------------
 
 \ Kernel word
+[UNDEFINED] INTERPRET [DEFINED] (INTERPRET) AND [IF]
 DEFER INTERPRET
 (INTERPRET) @ IS INTERPRET
+[THEN]
 
 [UNDEFINED] QUIT [IF]
 
@@ -1873,6 +1875,17 @@ FORTH-WORDLIST SET-CURRENT
 \ Kernel word -- not used at all in this file but
 \ part of CORE and FILE wordsets.
 ?: SOURCE-ID (SOURCE-ID) @ ; \ ( -- 0 | -1 | fileid )
+
+?: CREATE-NAME ( c-addr u -- )
+?\		DUP >R
+?\		S" CREATE " PAD SWAP CMOVE
+?\		PAD 7 CHARS + SWAP CMOVE
+?\		STATE @
+?\		0 STATE !
+?\		PAD R> 7 +
+?\		EVALUATE
+?\		STATE !
+?\ ;
 
 INCLUDE tools.4th
 INCLUDE strings.4th

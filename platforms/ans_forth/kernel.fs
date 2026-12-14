@@ -124,6 +124,7 @@ primitive C@
 primitive EXIT
 
 primitive WORDLIST
+primitive SEARCH-WORDLIST
 primitive GET-ORDER
 primitive SET-ORDER
 
@@ -143,6 +144,41 @@ primitive ;]
 primitive ACCEPT
 primitive BASE
 primitive MARKER
+
+primitive SLITERAL
+primitive CLITERAL
+
+primitive ENVIRONMENT?
+primitive SEARCH-WORDLIST
+
+primitive FALIGNED
+primitive FLOATS
+primitive SFALIGNED
+primitive SFLOATS
+primitive DFALIGNED
+primitive DFLOATS
+primitive FDEPTH
+primitive F!
+primitive F@
+primitive D>F
+primitive F>D
+primitive PRECISION
+primitive SET-PRECISION
+primitive FSWAP
+primitive F<
+
+primitive QUIT
+
+primitive SOURCE-ID
+
+primitive SEE
+primitive REQUIRE
+
+primitive UNUSED
+
+primitive EVALUATE
+
+primitive (LOCAL)
 
 \ \ Memory
 \ primitive ,
