@@ -676,10 +676,12 @@ FORTH-WORDLIST SET-CURRENT
 ?\		ELSE DROP DROP
 ?\		THEN ;
 
-?: (RETURN-KEY) ( -- n ) -2 (ENVIRONMENT) ;
-?: (DELETE-KEY) ( -- n ) -3 (ENVIRONMENT) ;
+[UNDEFINED] ACCEPT (?DEFFOUND) !
 
-?: ACCEPT ( c-addr +n1 -- +n2 )
+?\ : (RETURN-KEY) ( -- n ) -2 (ENVIRONMENT) ;
+?\ : (DELETE-KEY) ( -- n ) -3 (ENVIRONMENT) ;
+
+?\ : ACCEPT ( c-addr +n1 -- +n2 )
 ?\		CHARS BOUNDS ( c-addr2 c-addr1 )
 ?\		2DUP - >R
 ?\		BEGIN ( c-addr2 c-addr1 )
@@ -790,33 +792,35 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- Markers ----------------------------------------------
 
+[UNDEFINED] MARKER (?DEFFOUND) !
+
 \ MARKER creates a word that stores how to delete all
 \ definitions created after it from dictionary,
 \ including itself: HERE, the wordlist registry, each
 \ wordlist head, CURRENT and the search order.
 
-VARIABLE (MARKER) \ HERE while defining, body while running
-VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
+?\ VARIABLE (MARKER) \ HERE while defining, body while running
+?\ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 
 \ FORTH-WORDLIST has no link cell, so it is
 \ the fixed prelude of the (head, wid) pair list.
 
-?: (MARKER-PAIR) ( wid -- next )
+?\ : (MARKER-PAIR) ( wid -- next )
 ?\		DUP @ DUP (MARKER-NT) @ = IF @ THEN , DUP , CELL+ @
 ?\ ;
 
-?: (MARKER-PAIRS) ( -- m )
+?\ : (MARKER-PAIRS) ( -- m )
 ?\		0 (WORDLISTS) @
 ?\		BEGIN DUP WHILE CELL+ @ SWAP 1+ SWAP REPEAT
 ?\		DROP 1 +
 ?\ ;
 
-?: (MARKER-STORE-PAIRS) ( -- )
+?\ : (MARKER-STORE-PAIRS) ( -- )
 ?\		FORTH-WORDLIST (MARKER-PAIR) DROP
 ?\		(WORDLISTS) @ BEGIN DUP WHILE (MARKER-PAIR) REPEAT DROP
 ?\ ;
 
-?: DO-MARKER ( a -- )
+?\ : DO-MARKER ( a -- )
 ?\		(MARKER) !
 ?\		(MARKER) @ CELL+ @ (WORDLISTS) !
 ?\		(MARKER) @ 2 CELLS + @ SET-CURRENT
@@ -832,7 +836,7 @@ VARIABLE (MARKER-NT) \ marker name token, to exclude it from its head
 ?\		(MARKER) @ @ HERE - ALLOT
 ?\ ;
 
-?: MARKER ( "<spaces>name" -- )
+?\ : MARKER ( "<spaces>name" -- )
 ?\		HERE (MARKER) !
 ?\		CREATE
 ?\		(MARKER) @ ,
@@ -1026,30 +1030,6 @@ SET-CURRENT
 ?\			THEN
 ?\		REPEAT
 ?\		2R> 2DROP
-?\ ;
-
-\ Not ANS
-?: TRAVERSE-ORDER ( i*x xt -- j*x )
-?\		CONTEXT CONTEXT #ORDER @ 1- CELLS + DO
-?\			I SWAP DUP >R EXECUTE IF
-\ The quotation continues on true and stops on false.
-?\				
-?\			ELSE
-?\			THEN R>
-?\		1 CELLS NEGATE +LOOP
-?\		DROP
-?\ ;
-
-\ Not ANS yet - and not used anywhere right now !!!
-?: FIND-NAME ( c-addr u -- nt | 0 )
-?\		CONTEXT ( c-addr u addr )
-?\		#ORDER @ 0 DO ( c-addr u addr )
-?\			>R 2DUP R@ @ FIND-NAME-IN ?DUP 0<> IF 
-?\				-ROT 2DROP R> DROP UNLOOP EXIT 
-?\			THEN
-?\			R> CELL+
-?\		LOOP
-?\		DROP DROP DROP 0
 ?\ ;
 
 \ -- ANS Forth conditional compilation --------------------

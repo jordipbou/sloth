@@ -89,6 +89,7 @@ primitive +
 primitive SOURCE
 primitive >R
 primitive R>
+primitive DEPTH
 primitive UM*
 primitive INVERT
 primitive >IN
@@ -138,6 +139,10 @@ primitive EMIT
 
 primitive [:
 primitive ;]
+
+primitive ACCEPT
+primitive BASE
+primitive MARKER
 
 \ \ Memory
 \ primitive ,
