@@ -1876,16 +1876,16 @@ FORTH-WORDLIST SET-CURRENT
 \ part of CORE and FILE wordsets.
 ?: SOURCE-ID (SOURCE-ID) @ ; \ ( -- 0 | -1 | fileid )
 
-?: CREATE-NAME ( c-addr u -- )
-?\		DUP >R
-?\		S" CREATE " PAD SWAP CMOVE
-?\		PAD 7 CHARS + SWAP CMOVE
-?\		STATE @
-?\		0 STATE !
-?\		PAD R> 7 +
-?\		EVALUATE
-?\		STATE !
-?\ ;
+: CREATE-NAME ( c-addr u -- )
+		DUP >R
+		S" CREATE " PAD SWAP CMOVE
+		PAD 7 CHARS + SWAP CMOVE
+		STATE @
+		0 STATE !
+		PAD R> 7 +
+		EVALUATE
+		STATE !
+;
 
 INCLUDE tools.4th
 INCLUDE strings.4th

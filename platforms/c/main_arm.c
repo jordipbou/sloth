@@ -13,7 +13,7 @@
 #endif
 
 #ifndef SLOTH_USER_AREA_SIZE
-#define SLOTH_USER_AREA_SIZE 256
+#define SLOTH_USER_AREA_SIZE 1024
 #endif
 
 static i32

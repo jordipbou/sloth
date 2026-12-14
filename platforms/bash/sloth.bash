@@ -16,7 +16,6 @@
 export LC_ALL=C
 
 sCELL=4
-CBUF=64
 DATA_SIZE=$((1 << 20))
 STACK_SIZE=64
 RETURN_STACK_SIZE=64
@@ -48,6 +47,8 @@ UV_PATH_END=120
 UV_PATHS=124
 UV_INCLUDED_FILES=380
 UV_PRECISION=384
+UV_WBUF=388
+WBUF_MAX=255
 
 FORTH_WL=4
 HIDDEN=1
@@ -477,10 +478,11 @@ p_word() {
     while (( ipos < ilen )); do cf $(( ibuf + ipos )); (( CF != c )) || break; ((ipos++)); done
   fi
   len=$(( ibuf + ipos - start ))
-  if (( len > 0xFFFF )); then THR=-18; return 0; fi
-  cs $(( HERE + CBUF )) "$len"
-  for ((i = 0; i < len; i++)); do cf $(( start + i )); cs $(( HERE + CBUF + 1 + i )) "$CF"; done
-  push $(( HERE + CBUF ))
+  if (( len > WBUF_MAX )); then THR=-18; return 0; fi
+  local wbuf=$(( USER_BASE + UV_WBUF ))
+  cs "$wbuf" "$len"
+  for ((i = 0; i < len; i++)); do cf $(( start + i )); cs $(( wbuf + 1 + i )) "$CF"; done
+  push "$wbuf"
   if (( ipos < ilen )); then ((ipos++)); fi
   user_set "$UV_IPOS" "$ipos"
 }

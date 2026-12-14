@@ -347,12 +347,6 @@ typedef struct sloth_VM {
 #define SLOTH_FLOAT_STACK_UNDERFLOW    -45
 #define SLOTH_PRIMITIVE_SET_MISMATCH   -4095
 
-/* Displacement of counted string buffer from here */
-
-/* TODO CBuffer could be just another space of */
-/* the normal strings circular buffer. */
-#define SLOTH_CBUF 64 * suCHAR
-
 /* -- Dictionary variables ------------------------- */
 
 #define SLOTH_HERE     0
@@ -396,6 +390,14 @@ typedef struct sloth_VM {
 #define SLOTH_LAST_USER_VAR 96 * sCELL
 
 #endif
+
+/* Counted string buffer for WORD, in the user area */
+
+#define SLOTH_WBUF      SLOTH_LAST_USER_VAR
+#define SLOTH_WBUF_MAX  255
+#define SLOTH_WBUF_SIZE ((SLOTH_WBUF_MAX + 1) * suCHAR)
+#define SLOTH_USER_AREA_BYTES                         \
+	(SLOTH_WBUF + SLOTH_WBUF_SIZE)
 
 /* -- Flags for word status ------------------------ */
 

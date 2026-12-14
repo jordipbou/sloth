@@ -13,7 +13,7 @@ X* x;
 
 void
 setUp(void) {
-	x = sloth_create(256, 32767, 1024);
+	x = sloth_create(256, 32767, SLOTH_USER_AREA_BYTES);
 }
 
 void

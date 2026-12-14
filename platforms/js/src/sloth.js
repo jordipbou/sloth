@@ -11,8 +11,6 @@ export const STACK_SIZE = 64;
 export const RETURN_STACK_SIZE = 64;
 export const FLOAT_STACK_SIZE = 64;
 
-export const CBUF = 64;
-
 export const HERE = 0;
 export const FORTH_WL = 1 * sCELL;
 
@@ -35,6 +33,10 @@ export const PATH_END = 30 * sCELL;
 export const PATHS = 31 * sCELL;
 export const INCLUDED_FILES = 95 * sCELL;
 export const PRECISION = 96 * sCELL;
+
+// Counted string buffer for WORD, in the user area
+export const WBUF = 97 * sCELL;
+export const WBUF_MAX = 255;
 
 export const HIDDEN = 1;
 export const IMMEDIATE = 2;
@@ -734,15 +736,16 @@ export class Sloth {
     }
     const end = ibuf + ipos * suCHAR;
     const len = (end - start) / suCHAR;
-    if (len > 0xffff) {
+    if (len > WBUF_MAX) {
       this._throw(PARSED_STRING_OVERFLOW);
       return;
     }
-    this.c_store(this.here() + CBUF, len);
+    const wbuf = this.to_abs(0, this.u) + WBUF;
+    this.c_store(wbuf, len);
     for (let i = 0; i < len; i++) {
-      this.c_store(this.here() + CBUF + suCHAR + i * suCHAR, this.c_fetch(start + i * suCHAR));
+      this.c_store(wbuf + suCHAR + i * suCHAR, this.c_fetch(start + i * suCHAR));
     }
-    this.push(this.here() + CBUF);
+    this.push(wbuf);
     if (ipos < ilen) ipos++;
     this.user_set(IPOS, ipos);
   }

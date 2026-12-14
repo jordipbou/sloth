@@ -37,7 +37,7 @@ Every primitive takes `X*`, so several VMs can coexist and run concurrently in o
 - All stored addresses are **absolute native pointers** into that block (`sloth_to_abs`/`sloth_to_rel` only translate the fixed dictionary-header offsets, `sloth.c:120-121`).
 - `@ ! C@ C!` dereference raw pointers with no bounds or tag checks (`sloth.c:125-190`). This is why the C port can also touch arbitrary host memory, and why it is not sandboxed.
 - The user area is a fixed offset map: 16 search-order cells, `BASE`, `STATE`, `IBUF`, `>IN`, `(ILEN)`, `(SOURCE-ID)`, `(SOURCE-POS)`, `(LATESTXT)`, `(INTERPRET)`, path buffers and float precision (`sloth.h:177-222`).
-- `WORD` returns a counted string in a transient 64-byte buffer at `HERE + SLOTH_CBUF` (`sloth.c:839-892`), i.e. above the current dictionary top.
+- `WORD` returns a counted string in a transient 64-character buffer in the user area (`SLOTH_WBUF`), after the user variables.
 
 ## 3. Words, headers, wordlists
 
@@ -164,7 +164,7 @@ Supplementary structure comes from `ans.4th`, not the VM: `IF/ELSE/THEN`, `BEGIN
 
 The outer loop:
 
-1. `WORD(32)` extracts a token into the counted buffer at `HERE+64`.
+1. `WORD(32)` extracts a token into the counted buffer in the user area (`SLOTH_WBUF`).
 2. `FIND` looks it up.
 3. In interpret state (`STATE = 0`) or for an immediate word while compiling, the xt is executed; otherwise it is compiled.
 4. If not found, the token is parsed as a number: char literal `'c'`, optional `+/-`, base prefixes `#`, `$`, `%`, `0x`, leading `0` as octal, trailing `.` for a double; otherwise `strtod` when `BASE = 10`; failure is `THROW -13` (`sloth.c:1413-1530`).

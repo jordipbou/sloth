@@ -70,7 +70,7 @@ void
 setUp(void) {
 	/* Create a VM with 64 primitive slots and 32767 */
 	/* bytes of dictionary. */
-	x = sloth_create(256, 32767, 1024);
+	x = sloth_create(256, 32767, SLOTH_USER_AREA_BYTES);
 	sloth_set_input(x, mock_input_);
 	sloth_set_output(x, mock_output_);
 }
@@ -89,7 +89,8 @@ test_context_init(void) {
 	TEST_ASSERT_NOT_NULL((void*)x->d);
 	TEST_ASSERT_NOT_NULL((void*)x->u);
 	TEST_ASSERT_EQUAL(32767, x->dz);
-	TEST_ASSERT_EQUAL(1024, x->uz);
+	TEST_ASSERT_EQUAL((CELL)SLOTH_USER_AREA_BYTES,
+	                  x->uz);
 	TEST_ASSERT_EQUAL(-1, x->jmpbuf_idx);
 	TEST_ASSERT_EQUAL(*((CELL*)(x->d + 0 * sCELL)),
 	                  x->d + 2 * sCELL);
@@ -104,8 +105,8 @@ test_new(void) {
 	TEST_ASSERT_NOT_NULL(x2);
 	TEST_ASSERT_EQUAL(512, x2->p->pz);
 	TEST_ASSERT_EQUAL(SLOTH_DICTIONARY_SIZE, x2->dz);
-	TEST_ASSERT_EQUAL(
-	    (CELL)(SLOTH_LAST_USER_VAR + sCELL), x2->uz);
+	TEST_ASSERT_EQUAL((CELL)SLOTH_USER_AREA_BYTES,
+	                  x2->uz);
 	sloth_free(x2);
 }
 
@@ -124,7 +125,8 @@ test_shared_primitives(void) {
 	p = sloth_primitives_new(512);
 	TEST_ASSERT_NOT_NULL(p);
 
-	a = sloth_create_with_primitives(p, 32767, 1024);
+	a = sloth_create_with_primitives(
+	    p, 32767, SLOTH_USER_AREA_BYTES);
 	TEST_ASSERT_NOT_NULL(a);
 	sloth_bootstrap(a);
 	xt = sloth_primitive(a, &shared_custom);
@@ -134,7 +136,8 @@ test_shared_primitives(void) {
 	TEST_ASSERT_TRUE(p->frozen);
 	TEST_ASSERT_EQUAL(p->last, p->pz);
 
-	b = sloth_create_with_primitives(p, 32767, 1024);
+	b = sloth_create_with_primitives(
+	    p, 32767, SLOTH_USER_AREA_BYTES);
 	TEST_ASSERT_NOT_NULL(b);
 	sloth_bootstrap(b);
 	xt = sloth_primitive(b, &shared_custom);

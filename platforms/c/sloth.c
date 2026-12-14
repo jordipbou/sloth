@@ -1011,10 +1011,10 @@ sloth_source_(X* x) {
 
 void
 sloth_word_(X* x) {
-	/* The region to store WORD counted strings starts */
-	/* at here + CBUF. */
+	/* The region to store WORD counted strings is in */
+	/* the user area at SLOTH_WBUF. */
 	uCHAR c;
-	CELL ibuf, ilen, ipos, start, end, i;
+	CELL ibuf, ilen, ipos, start, end, i, wbuf;
 	if (!sloth__check_data_stack(x, 1, 1)) return;
 	c = (uCHAR)sloth_pop(x);
 	ibuf = sloth_user_get(x, SLOTH_IBUF);
@@ -1045,24 +1045,23 @@ sloth_word_(X* x) {
 			ipos++;
 	}
 	end = ibuf + ipos;
-	/* Now, copy it to the counted string buffer TODO */
-	/* Here, end-start must be divided by sCHAR to */
-	/* ensure implementations with char != 1 work well */
-	if (end - start > UCHAR_MAX) {
+	/* Now, copy it to the counted string buffer in the */
+	/* user area. TODO: end-start must be divided by */
+	/* sCHAR to ensure implementations with char != 1 */
+	/* work well. */
+	if (end - start > SLOTH_WBUF_MAX) {
 		sloth_throw(x, SLOTH_PARSED_STRING_OVERFLOW);
 		return;
 	}
-	sloth_c_store(x, sloth_here(x) + SLOTH_CBUF,
-	              end - start);
+	wbuf = (CELL)(x->u + SLOTH_WBUF);
+	sloth_c_store(x, wbuf, end - start);
 
 	for (i = 0; i < (end - start); i++) {
 		sloth_c_store(
-		    x,
-		    sloth_here(x) + SLOTH_CBUF + suCHAR
-		        + i * suCHAR,
+		    x, wbuf + suCHAR + i * suCHAR,
 		    sloth_c_fetch(x, start + i * suCHAR));
 	}
-	sloth_push(x, sloth_here(x) + SLOTH_CBUF);
+	sloth_push(x, wbuf);
 
 	/* If we are not at the end of the input buffer, */
 	/* skip c after the word, but its not part of the */
@@ -3076,9 +3075,8 @@ sloth_create_with_primitives(sloth_P* p, size_t dsize,
 
 X*
 sloth_new(void) {
-	return sloth_create(
-	    512, SLOTH_DICTIONARY_SIZE,
-	    (size_t)(SLOTH_LAST_USER_VAR + sCELL));
+	return sloth_create(512, SLOTH_DICTIONARY_SIZE,
+	                    (size_t)SLOTH_USER_AREA_BYTES);
 }
 
 void

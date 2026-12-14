@@ -87,12 +87,6 @@ public class Sloth {
 	public static final int FLOAT_STACK_OVERFLOW = -44;
 	public static final int FLOAT_STACK_UNDERFLOW = -45;
 
-	// -- Displacement of counted string buffer from here --
-
-	// TODO CBuffer could be just another space of the normal
-	// strings circular buffer.
-	public static final int CBUF = 64;
-
 	// -- Dictionary variables -----------------------------
 
 	public static final int HERE = 0;
@@ -132,6 +126,10 @@ public class Sloth {
 	public static final int PRECISION = 96*sCELL;
 	
 	public static final int LAST_USER_VAR = 97*sCELL;
+
+	// Counted string buffer for WORD, in the user area
+	public static final int WBUF = LAST_USER_VAR;
+	public static final int WBUF_MAX = 255;
 	
 	// -- Flags for word status ----------------------------
 	
@@ -560,7 +558,7 @@ public class Sloth {
 	// -- Input/output and parsing operations ------------
 
 	// The region to store WORD generated counted strings
-	// starts at "HERE" + CBUF
+	// is in the user area at WBUF.
 	public void _word_() {
 		if (!check_data_stack(1, 1)) return;
 		char c = (char)pop();
@@ -584,19 +582,20 @@ public class Sloth {
 			while (ipos < ilen && c_fetch(ibuf + (ipos*suCHAR)) != c) ipos++;
 		}
 		int end = ibuf + (ipos*suCHAR);
-		// Now, copy the length and the string to the 
+		// Now, copy the length and the string to the
 		// counted string buffer
-		if ((end - start) / suCHAR > Character.MAX_VALUE) {
+		if ((end - start) / suCHAR > WBUF_MAX) {
 			_throw(PARSED_STRING_OVERFLOW);
 			return;
 		}
-		c_store(here() + CBUF, (char)((end - start) / suCHAR));
+		int wbuf = to_abs(0, u) + WBUF;
+		c_store(wbuf, (char)((end - start) / suCHAR));
 		for (int i = 0; i < ((end - start) / suCHAR); i++) {
 			c_store(
-				here() + CBUF + suCHAR + i*suCHAR, 
+				wbuf + suCHAR + i*suCHAR,
 				c_fetch(start + i*suCHAR));
 		}
-		push(here() + CBUF);
+		push(wbuf);
 		// If not at the end of the input buffer,
 		// skip c after the word, but don't treat it as part
 		// of the counted string.
