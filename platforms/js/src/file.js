@@ -229,6 +229,4 @@ export function bootstrap(x) {
   x.code('READ-LINE', p((vm) => vm._read_line_()));
   x.code('WRITE-FILE', p(_write_file_));
   x.code('WRITE-LINE', p(_write_line_));
-  x.code('REQUIRED', p((vm) => vm._required_()));
-  x.code('REQUIRE', p((vm) => vm._require_()));
 }

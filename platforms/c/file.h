@@ -55,13 +55,6 @@ sloth_write_line_(X* x);
 void
 sloth_write_file_(X* x);
 
-/* -- Loading scripts ------------------------------ */
-
-void
-sloth_required_(X* x);
-void
-sloth_require_(X* x);
-
 /* == Bootstrapping ================================ */
 
 void

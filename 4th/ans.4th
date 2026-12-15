@@ -927,10 +927,6 @@ SET-CURRENT
 ?\		['] (BLANK?) *P <P ['] (NOT-BLANK?) *P P> 
 ?\ ;
 
-\ -- Including source code --------------------------------
-
-?: INCLUDE ( i*x "name" -- j*x ) PARSE-NAME INCLUDED ;
-
 \ -- CMOVE from strings wordset (required by SLITERAL) ----
 
 \ Implementation taken from SwapForth, but modified to
@@ -1876,6 +1872,66 @@ FORTH-WORDLIST SET-CURRENT
 		EVALUATE
 		STATE !
 ;
+
+\ -- Including source code --------------------------------
+
+VARIABLE (HOST-INCLUDED)
+VARIABLE (INCLUDED-FILES)
+VARIABLE (INCLUDED-NODE)
+VARIABLE (INCLUDED-CADDR)
+VARIABLE (INCLUDED-LEN)
+0 (INCLUDED-FILES) !
+
+' INCLUDED (HOST-INCLUDED) !
+
+: (RECORD-INCLUDED) ( c-addr u -- node )
+	ALIGN
+	DUP >R
+	HERE >R
+	(INCLUDED-FILES) @ ,
+	DUP ,
+	HERE SWAP CMOVE
+	R> DUP (INCLUDED-FILES) !
+	R> ALLOT
+	ALIGN
+;
+
+: (INCLUDED?) ( c-addr u -- flag )
+	(INCLUDED-LEN) ! (INCLUDED-CADDR) !
+	(INCLUDED-FILES) @ (INCLUDED-NODE) !
+	BEGIN
+		(INCLUDED-NODE) @ WHILE
+			(INCLUDED-CADDR) @ (INCLUDED-LEN) @
+			(INCLUDED-NODE) @ DUP CELL+ @
+			OVER 2 CELLS +
+			SWAP ROT DROP
+			CASE-INSENSITIVE-COMPARE IF
+				TRUE EXIT
+			THEN
+			(INCLUDED-NODE) @ @ (INCLUDED-NODE) !
+	REPEAT
+	FALSE
+;
+
+: INCLUDED ( i*x c-addr u -- j*x )
+	2DUP (INCLUDED?) IF
+		(HOST-INCLUDED) @ EXECUTE
+	ELSE
+		2DUP 2>R
+		(HOST-INCLUDED) @ EXECUTE
+		2R> (RECORD-INCLUDED) DROP
+	THEN
+;
+
+: INCLUDE ( i*x "name" -- j*x ) PARSE-NAME INCLUDED ;
+: REQUIRED ( i*x c-addr u -- j*x )
+	2DUP (INCLUDED?) IF
+		2DROP
+	ELSE
+		INCLUDED
+	THEN
+;
+: REQUIRE ( i*x "name" -- j*x ) PARSE-NAME REQUIRED ;
 
 INCLUDE tools.4th
 INCLUDE strings.4th

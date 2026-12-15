@@ -45,7 +45,6 @@ UV_ROOT_PATH_LENGTH=112
 UV_PATH_START=116
 UV_PATH_END=120
 UV_PATHS=124
-UV_INCLUDED_FILES=380
 UV_PRECISION=384
 UV_WBUF=388
 WBUF_MAX=255
@@ -1469,7 +1468,6 @@ host_include() {
   ((NEXTFID++)); fid=$NEXTFID
   FILEFD[$fid]=$fd
   src_push
-  add_included_file "$name"
   user_set "$UV_SOURCE_ID" "$fid"
   user_set "$UV_IBUF" "$LINEBUF"
   user_set "$UV_IPOS" 0
@@ -1504,45 +1502,19 @@ p_included() {
   host_include "$MTS"
 }
 
-add_included_file() {
-  local s=$1
-  local l=${#s} i
-  local node=$HERE
-  user_get "$UV_INCLUDED_FILES"; comma "$UGET"
-  user_set "$UV_INCLUDED_FILES" "$node"
-  comma "$l"
-  for ((i = 0; i < l; i++)); do ord "${s:i:1}"; c_comma "$ORDV"; done
-  align
+forth_include() {
+  local name=$1 l=${#name} i xt e
+  for ((i = 0; i < l; i++)); do ord "${name:i:1}"; cs $(( SCRATCH + i )) "$ORDV"; done
+  find_word INCLUDED; get_xt "$FWORD"; xt=$GXT
+  sp=0; THR=0; push "$SCRATCH"; push "$l"
+  catch_xt "$xt"
+  e=${S[sp-1]}
+  sp=0
+  if (( e != 0 )); then THR=$e; return 1; fi
+  THR=0
+  return 0
 }
 
-is_file_included() {
-  local a1=$1 u1=$2 name u2 a2
-  user_get "$UV_INCLUDED_FILES"; name=$UGET
-  while (( name != 0 )); do
-    fetch $(( name + 4 )); u2=$FCH
-    a2=$(( name + 8 ))
-    if (( u1 == u2 )) && mem_eq_ci "$a1" "$a2" "$u2"; then return 0; fi
-    fetch "$name"; name=$FCH
-  done
-  return 1
-}
-
-p_required() {
-  check_data 2 0 || return 0
-  local u=${S[sp-1]} a=${S[sp-2]}; ((sp-=2))
-  if ! is_file_included "$a" "$u"; then
-    mem_to_string "$a" "$u"
-    host_include "$MTS"
-  fi
-}
-
-p_require() {
-  push 32; p_word
-  local cs=${S[sp-1]}; ((sp--))
-  cf "$cs"
-  push $(( cs + 1 )); push "$CF"
-  p_required
-}
 
 # --- Bootstrap ---------------------------------------------------------
 
@@ -1581,7 +1553,6 @@ bootstrap() {
   user_variable '(SLOTH_PATH_START)' "$UV_PATH_START" $(( USER_BASE + UV_PATHS ))
   user_variable '(SLOTH_PATH_END)' "$UV_PATH_END" $(( USER_BASE + UV_PATHS ))
   user_variable '(SLOTH_PATHS)' "$UV_PATHS" 0
-  user_variable '(INCLUDED-FILES)' "$UV_INCLUDED_FILES" 0
   user_variable '(PRECISION)' "$UV_PRECISION" 15
 
   code DROP p_drop
@@ -1623,8 +1594,6 @@ bootstrap() {
   code FILE-POSITION p_file_position
   code READ-LINE p_read_line
   code INCLUDED p_included
-  code REQUIRED p_required
-  code REQUIRE p_require
   code FIND p_find
   code BYE p_bye
   code ':' p_colon
@@ -1942,7 +1911,7 @@ main() {
       fi
       ;;
     *)
-      host_include "$1"
+      forth_include "$1"
       if (( THR != 0 )); then printf '< %s >\n' "$THR" >&2; exit 1; fi
       ;;
   esac

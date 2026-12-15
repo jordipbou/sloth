@@ -1274,26 +1274,6 @@ sloth__restore_input_and_path(X* x) {
 	sloth_pop(x);
 }
 
-void
-sloth__add_to_included_files_list(X* x, const char* a,
-                                  int l) {
-	/* TODO Check if this file has been included */
-	/* before, and in that case don't add it to the */
-	/* linked list. */
-	CELL here = sloth_here(x);
-	sloth_comma(x,
-	            sloth_user_get(x, SLOTH_INCLUDED_FILES));
-	sloth_user_set(x, SLOTH_INCLUDED_FILES, here);
-	sloth_comma(x, l);
-	{
-		CELL dst = sloth_here(x);
-		sloth_allot(x, l);
-		memcpy((char*)(uCELL)dst, a, (size_t)l);
-	}
-	sloth_allot(x, l);
-	sloth_align_(x);
-}
-
 /* INCLUDED is a complex function because it tries */
 /* to find the indicated file in several */
 /* directories. The search itself lives in the */
@@ -1337,8 +1317,6 @@ sloth_included_(X* x) {
 
 	r = sloth_f_include(x, a, (uCELL)l, &f);
 	if (r == SLOTH_F_OK) {
-		sloth__add_to_included_files_list(x, a, (int)l);
-
 		sloth__interpret_stream(x, f);
 
 		sloth_f_close(x, f);
@@ -2592,9 +2570,6 @@ sloth_bootstrap_kernel(X* x) {
 	                    x->u + SLOTH_PATHS);
 	sloth_user_variable(x, "(SLOTH_PATHS)", SLOTH_PATHS,
 	                    0);
-
-	sloth_user_variable(x, "(INCLUDED-FILES)",
-	                    SLOTH_INCLUDED_FILES, 0);
 
 	/* Data and return stack */
 

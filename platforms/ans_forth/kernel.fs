@@ -172,7 +172,6 @@ primitive QUIT
 primitive SOURCE-ID
 
 primitive SEE
-primitive REQUIRE
 
 primitive UNUSED
 

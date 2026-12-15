@@ -1434,8 +1434,6 @@ public class SlothTest {
 		sloth.user_set(Sloth.INTERPRET, sloth.primitive((vm) -> noop_interpret(vm)));
 		interpret_calls = 0;
 
-		int saved_incl = sloth.user_get(Sloth.INCLUDED_FILES);
-
 		int ibuf = sloth.user_get(Sloth.IBUF);
 		int ipos = sloth.user_get(Sloth.IPOS);
 		int ilen = sloth.user_get(Sloth.ILEN);
@@ -1454,12 +1452,6 @@ public class SlothTest {
 		assertEquals(ilen, sloth.user_get(Sloth.ILEN));
 		assertEquals(ipos, sloth.user_get(Sloth.IPOS));
 		assertEquals(ibuf, sloth.user_get(Sloth.IBUF));
-
-		/* A new entry must have been prepended to INCLUDED_FILES */
-		int new_head = sloth.user_get(Sloth.INCLUDED_FILES);
-		assertNotEquals(saved_incl, new_head);
-		assertEquals(tmppath.length(), sloth.fetch(new_head + sCELL));
-		assertEquals(tmppath, sloth.toString(new_head + 2*sCELL, tmppath.length()));
 
 		sloth.removeByteBuffer(path_idx);
 	}
@@ -1609,8 +1601,6 @@ public class SlothTest {
 		sloth.user_set(Sloth.PATH_START, path_buf);
 		sloth.user_set(Sloth.PATH_END, path_buf);
 
-		int saved_incl = sloth.user_get(Sloth.INCLUDED_FILES);		
-	
 		int ibuf = sloth.user_get(Sloth.IBUF);
 		int ipos = sloth.user_get(Sloth.IPOS);
 		int ilen = sloth.user_get(Sloth.ILEN);
@@ -1629,18 +1619,6 @@ public class SlothTest {
 		assertEquals(ilen, sloth.user_get(Sloth.ILEN));
 		assertEquals(ipos, sloth.user_get(Sloth.IPOS));
 		assertEquals(ibuf, sloth.user_get(Sloth.IBUF));
-
-		// A new entry must have been prepended to INCLUDED_FILES
-		int new_head = sloth.user_get(Sloth.INCLUDED_FILES);
-		assertNotEquals(saved_incl, new_head);
-		assertEquals(saved_incl, sloth.fetch(new_head));
-		// link to prev
-		assertEquals(tmpfile.length(), sloth.fetch(new_head + sCELL)); // name len
-		assertEquals(tmpfile, sloth.toString(new_head + 2*sCELL, tmpfile.length())); // name
-	}
-
-	@Test
-	public void test_add_to_included_files_list() {
 	}
 
 	// -- Input/Output and parsing -------------------------

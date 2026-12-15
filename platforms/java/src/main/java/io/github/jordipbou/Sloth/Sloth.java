@@ -1115,19 +1115,6 @@ public class Sloth {
 		return f;
 	}
 
-	protected void add_to_included_files_list(String name) {
-			/* TODO Check if this file has been included before, */
-			/* and in that case don't add it to the linked list. */
-			int here = here();
-			comma(user_get(INCLUDED_FILES));
-			user_set(INCLUDED_FILES, here);
-			comma(name.length());
-			for (int i = 0; i < name.length(); i++) {
-				c_comma(name.charAt(i));
-			}
-			_align_();
-	}
-	
 	/* TODO INCLUDED can not be implemented in ANS Forth because */
 	/* its needed to include ans.4th itself. */
 	/* But this function is very complex and that will make it */
@@ -1155,7 +1142,6 @@ public class Sloth {
 			}
 
 			int linenumber = 0;
-			add_to_included_files_list(name);
 
 			user_set(SOURCE_ID, putObject(raf));
 			int buf_idx = putByteBuffer(ByteBuffer.allocate(1024*suCHAR));
@@ -1197,38 +1183,6 @@ public class Sloth {
 			restore_input_and_path();
 			_throw(-38);
 		}
-	}
-
-	// Loading scripts
-
-	protected boolean is_file_included(int a1, int u1) {
-		int name = user_get(INCLUDED_FILES);
-		while (name != 0) {
-			int u2 = fetch(name + sCELL);
-			int a2 = name + 2*sCELL;
-			if (compare(a1, u1, a2, u2)) return true;
-			name = fetch(name);
-		}
-		return false;
-	}
-
-	void _required_() {
-		if (!check_data_stack(2, 0)) return;
-		int u = pop();
-		int caddr = pop();
-		if (!is_file_included(caddr, u)) {
-			push(caddr);
-			push(u);
-			_included_();
-		}
-	}
-
-	void _require_() {
-		push(32); _word_();
-		int addr = pop();
-		push(addr + suCHAR);
-		push(c_fetch(addr));
-		_required_();
 	}
 
 	// Finding words
@@ -2120,8 +2074,6 @@ public class Sloth {
 		user_variable("(SLOTH_PATH_END)", PATH_END, to_abs(PATHS, u));
 		user_variable("(SLOTH_PATHS)", PATHS, 0);
 
-		user_variable("(INCLUDED-FILES)", INCLUDED_FILES, 0);
-
 		// Data and return stack
 		code("DROP", primitive((vm) -> vm._drop_()));
 		code("DUP", primitive((vm) -> vm._dup_()));
@@ -2323,8 +2275,6 @@ public class Sloth {
 		code("READ-LINE", primitive((vm) -> vm._read_line_()));
 		code("WRITE-FILE", primitive((vm) -> vm._write_file_()));
 		code("WRITE-LINE", primitive((vm) -> vm._write_line_()));
-		code("REQUIRED", primitive((vm) -> vm._required_()));
-		code("REQUIRE", primitive((vm) -> vm._require_()));
 	}
 
 	void repl() {

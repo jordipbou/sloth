@@ -270,53 +270,11 @@ sloth_write_file_(X* x) {
 
 #endif /* SLOTH_NO_FILE_WORDS */
 
-/* -- Loading scripts ------------------------------ */
-
-int
-sloth__is_file_included(X* x, char* a1, uCELL u1) {
-	/* TODO iterate from last included file to first */
-	CELL name = sloth_user_get(x, SLOTH_INCLUDED_FILES);
-	while (name != 0) {
-		CELL u2 = sloth_fetch(x, name + sCELL);
-		CELL a2 = name + 2 * sCELL;
-		if (sloth__compare(x, (CELL)(uCELL)a1, u1, a2,
-		                   u2)) {
-			return 1;
-		}
-		name = sloth_fetch(x, name);
-	}
-	return 0;
-}
-
-void
-sloth_required_(X* x) {
-	uCELL u;
-	char* caddr;
-	if (!sloth__check_data_stack(x, 2, 0)) return;
-	u = (uCELL)sloth_pop(x);
-	caddr = (char*)(uCELL)sloth_pop(x);
-	if (!sloth__is_file_included(x, caddr, u)) {
-		sloth_push(x, (CELL)(uCELL)caddr);
-		sloth_push(x, u);
-		sloth_included_(x);
-	}
-}
-
-void
-sloth_require_(X* x) {
-	CELL addr;
-	sloth_push(x, 32);
-	sloth_word_(x);
-	addr = sloth_pop(x);
-	sloth_push(x, addr + suCHAR);
-	sloth_push(x, sloth_c_fetch(x, addr));
-	sloth_required_(x);
-}
-
 /* == Bootstrapping ================================ */
 
 void
 sloth_bootstrap_file_word_set(X* x) {
+	(void)x;
 
 #ifndef SLOTH_NO_FILE_WORDS
 
@@ -350,9 +308,4 @@ sloth_bootstrap_file_word_set(X* x) {
 	SLOTH_CODE("WRITE-FILE", write_file);
 
 #endif /* SLOTH_NO_FILE_WORDS */
-
-	/* -- Loading scripts ----------------------------- */
-
-	SLOTH_CODE("REQUIRED", required);
-	SLOTH_CODE("REQUIRE", require);
 }

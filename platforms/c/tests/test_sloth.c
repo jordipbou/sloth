@@ -1974,7 +1974,6 @@ void
 test_included_absolute_path(void) {
 	char tmppath[MAX_PATH];
 	char path[256];
-	CELL saved_incl, new_head;
 	CELL ibuf, ipos, ilen, source, source_pos;
 
 	/* Set PATH_START and PATH_END variables */
@@ -1989,8 +1988,6 @@ test_included_absolute_path(void) {
 	sloth_user_set(x, SLOTH_INTERPRET,
 	               sloth_primitive(x, &noop_interpret));
 	interpret_calls = 0;
-
-	saved_incl = sloth_user_get(x, SLOTH_INCLUDED_FILES);
 
 	ibuf = sloth_user_get(x, SLOTH_IBUF);
 	ipos = sloth_user_get(x, SLOTH_IPOS);
@@ -2015,20 +2012,6 @@ test_included_absolute_path(void) {
 	                  sloth_user_get(x, SLOTH_IPOS));
 	TEST_ASSERT_EQUAL(ibuf,
 	                  sloth_user_get(x, SLOTH_IBUF));
-
-	/* A new entry must have been prepended to */
-	/* INCLUDED_FILES */
-	new_head = sloth_user_get(x, SLOTH_INCLUDED_FILES);
-	TEST_ASSERT_NOT_EQUAL(saved_incl, new_head);
-	TEST_ASSERT_EQUAL(
-	    saved_incl,
-	    sloth_fetch(x, new_head)); /* link to prev */
-	TEST_ASSERT_EQUAL(
-	    (CELL)strlen(tmppath),
-	    sloth_fetch(x, new_head + sCELL)); /* name len */
-	TEST_ASSERT_EQUAL_MEMORY(
-	    tmppath, (char*)(uCELL)(new_head + 2 * sCELL),
-	    strlen(tmppath)); /* name */
 
 	remove(tmppath);
 }
@@ -2167,7 +2150,6 @@ void
 test_included_and_refill(void) {
 	char tmppath[MAX_PATH];
 	char path[256];
-	CELL saved_incl, new_head;
 	CELL ibuf, ipos, ilen, source, source_pos;
 
 	/* Set PATH_START and PATH_END variables */
@@ -2186,8 +2168,6 @@ test_included_and_refill(void) {
 	    x, SLOTH_INTERPRET,
 	    sloth_primitive(x, &refill_interpret));
 	interpret_calls = 0;
-
-	saved_incl = sloth_user_get(x, SLOTH_INCLUDED_FILES);
 
 	ibuf = sloth_user_get(x, SLOTH_IBUF);
 	ipos = sloth_user_get(x, SLOTH_IPOS);
@@ -2212,20 +2192,6 @@ test_included_and_refill(void) {
 	                  sloth_user_get(x, SLOTH_IPOS));
 	TEST_ASSERT_EQUAL(ibuf,
 	                  sloth_user_get(x, SLOTH_IBUF));
-
-	/* A new entry must have been prepended to */
-	/* INCLUDED_FILES */
-	new_head = sloth_user_get(x, SLOTH_INCLUDED_FILES);
-	TEST_ASSERT_NOT_EQUAL(saved_incl, new_head);
-	TEST_ASSERT_EQUAL(
-	    saved_incl,
-	    sloth_fetch(x, new_head)); /* link to prev */
-	TEST_ASSERT_EQUAL(
-	    (CELL)strlen(tmppath),
-	    sloth_fetch(x, new_head + sCELL)); /* name len */
-	TEST_ASSERT_EQUAL_MEMORY(
-	    tmppath, (char*)(uCELL)(new_head + 2 * sCELL),
-	    strlen(tmppath)); /* name */
 
 	remove(tmppath);
 }

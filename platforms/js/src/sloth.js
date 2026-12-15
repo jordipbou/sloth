@@ -1304,16 +1304,6 @@ export class Sloth {
     return f;
   }
 
-  add_to_included_files_list(name) {
-    const bytes = this.host.encode(name);
-    const here = this.here();
-    this.comma(this.user_get(INCLUDED_FILES));
-    this.user_set(INCLUDED_FILES, here);
-    this.comma(bytes.length);
-    for (let i = 0; i < bytes.length; i++) this.c_comma(bytes[i]);
-    this._align_();
-  }
-
   _included_() {
     const l = this.pop();
     const a = this.pop();
@@ -1335,7 +1325,6 @@ export class Sloth {
     }
 
     let linenumber = 0;
-    this.add_to_included_files_list(name);
 
     this.user_set(SOURCE_ID, this.putObject(f));
     const buf_idx = this.putByteBuffer(new Uint8Array(1024 * suCHAR));
@@ -1366,37 +1355,6 @@ export class Sloth {
     this.removeByteBuffer(buf_idx);
     this.removeObject(this.user_get(SOURCE_ID));
     this.restore_input_and_path();
-  }
-
-  is_file_included(a1, u1) {
-    let name = this.user_get(INCLUDED_FILES);
-    while (name !== 0) {
-      const u2 = this.fetch(name + sCELL);
-      const a2 = name + 2 * sCELL;
-      if (this.compare(a1, u1, a2, u2)) return true;
-      name = this.fetch(name);
-    }
-    return false;
-  }
-
-  _required_() {
-    if (!this.check_data_stack(2, 0)) return;
-    const u = this.pop();
-    const caddr = this.pop();
-    if (!this.is_file_included(caddr, u)) {
-      this.push(caddr);
-      this.push(u);
-      this._included_();
-    }
-  }
-
-  _require_() {
-    this.push(32);
-    this._word_();
-    const addr = this.pop();
-    this.push(addr + suCHAR);
-    this.push(this.c_fetch(addr));
-    this._required_();
   }
 
   compare(a1, u1, a2, u2) {
@@ -1501,8 +1459,6 @@ export class Sloth {
     this.user_variable('(SLOTH_PATH_START)', PATH_START, this.to_abs(PATHS, this.u));
     this.user_variable('(SLOTH_PATH_END)', PATH_END, this.to_abs(PATHS, this.u));
     this.user_variable('(SLOTH_PATHS)', PATHS, 0);
-
-    this.user_variable('(INCLUDED-FILES)', INCLUDED_FILES, 0);
 
     this.code('DROP', this.primitive((vm) => vm._drop_()));
     this.code('DUP', this.primitive((vm) => vm._dup_()));
