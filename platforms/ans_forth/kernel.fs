@@ -66,7 +66,7 @@ kernel SET-CURRENT
 
 \ -- Host primitives ----------------------------------------
 
-primitive INCLUDE
+\ primitive INCLUDE
 
 \ Initial comments 
 primitive REFILL
@@ -125,6 +125,7 @@ primitive EXIT
 
 primitive WORDLIST
 primitive SEARCH-WORDLIST
+primitive TRAVERSE-WORDLIST
 primitive GET-ORDER
 primitive SET-ORDER
 
@@ -224,6 +225,15 @@ primitive RESIZE-FILE
 primitive DELETE-FILE
 primitive RENAME-FILE
 primitive FILE-STATUS
+
+\ Memory wordset
+primitive ALLOCATE
+primitive FREE
+primitive RESIZE
+
+primitive NAME>STRING
+primitive NAME>COMPILE
+primitive NAME>INTERPRET
 
 \ \ Memory
 \ primitive ,

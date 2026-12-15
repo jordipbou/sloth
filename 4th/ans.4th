@@ -768,11 +768,9 @@ FORTH-WORDLIST SET-CURRENT
 ?: NAME>XT ( nt -- xt ) CELL+ @ ;
 
 \ PLATFORM DEPENDENT
-?: NAME>INTERPRET ( nt -- xt | 0 )
-	\ Returns the xt; the 0 case for undefined interpretation semantics
-	\ is untested. See GUIDE.md, "Known gaps".
-	NAME>XT
-;
+\ Returns the xt; the 0 case for undefined interpretation 
+\ semantics is untested. See GUIDE.md, "Known gaps".
+?: NAME>INTERPRET ( nt -- xt | 0 ) NAME>XT ;
 \ PLATFORM DEPENDENT
 ?: NAME>STRING ( nt -- c-addr u ) 2 CELLS + CHAR+ COUNT ;
 
