@@ -62,6 +62,12 @@ REQUIRE transient.4th
 		\ Wordlist used to store replacements
 		WORDLIST CONSTANT REPLACEMENTS-WL
 
+		\ Adding one word to REPLACEMENTS-WL as being
+		\ empty seems to be a problem on Gforth.
+		GET-CURRENT REPLACEMENTS-WL SET-CURRENT
+		: (REPLACEMENTS-FIRST-WORD) ;
+		SET-CURRENT
+
 		\ Default size for replacement buffers
 		32 CONSTANT REPLACEMENTS-BUFSIZE
 

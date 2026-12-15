@@ -717,7 +717,7 @@ FORTH-WORDLIST SET-CURRENT
 \ This should be used with [UNDEFINED]
 
 ?VARIABLE HLD
-?\ CREATE <HOLD 100 CHARS DUP ALLOT <HOLD + CONSTANT HOLD>
+?\ CREATE <HOLD 256 CHARS DUP ALLOT <HOLD + CONSTANT HOLD>
    
 ?: <# ( -- ) HOLD> HLD ! ;
 ?: HOLD	( c -- ) HLD @ 1 CHARS - DUP HLD ! C! ;
@@ -851,35 +851,24 @@ FORTH-WORDLIST SET-CURRENT
 
 \ -- CASE/OF/ENDOF ----------------------------------------
 
-\ Copied from SwapForth
+?: CS-PICK ( C: destu ... orig0 | dest0 -- destu ... orig0 | dest0 destu ) ( S: u -- ) 
+?\		PICK ;
 
-( CASE                                       JCB 09:15 07/18/14)
-\ From ANS specification A.3.2.3.2
+?: CS-ROLL ( C: origu | destu origu-1 | destu-1 ... orig0 | dest0 -- origu-1 | destu-1 ... orig0 | dest0 origu | destu ) ( S: u -- ) 
+?\		ROLL ;
 
-0 CONSTANT CASE IMMEDIATE  ( init count of ofs )
-
-: OF  ( #of -- orig #of+1 / x -- )
-    1+    ( count ofs )
-    POSTPONE OVER  POSTPONE = ( copy and test case value)
-    POSTPONE IF    ( add orig to control flow stack )
-    POSTPONE DROP  ( discards case value if = )
-    SWAP           ( bring count back now )
+0 CONSTANT CASE IMMEDIATE
+: OF ( #of -- orig #of+1 / x -- )
+    1+ >R
+    POSTPONE OVER POSTPONE =
+    POSTPONE IF POSTPONE DROP
+    R>
 ; IMMEDIATE
-
 : ENDOF ( orig1 #of -- orig2 #of )
-    >R   ( move off the stack in case the control-flow )
-         ( stack is the data stack. )
-    POSTPONE ELSE
-    R>   ( we can bring count back now )
+    >R POSTPONE AHEAD 1 CS-ROLL POSTPONE THEN R>
 ; IMMEDIATE
-
-: ENDCASE  ( orig1..orign #of -- )
-    POSTPONE DROP  ( discard case value )
-    BEGIN
-        DUP
-    WHILE
-        SWAP POSTPONE THEN 1-
-    REPEAT DROP
+: ENDCASE ( orig1..orign #of -- )
+    POSTPONE DROP 0 ?DO POSTPONE THEN LOOP
 ; IMMEDIATE
 
 \ -- From string wordset (needed for /SOURCE and SLITERAL) -

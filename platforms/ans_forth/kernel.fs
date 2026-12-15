@@ -104,7 +104,7 @@ primitive RSHIFT
 primitive AND
 primitive C!
 primitive CHARS
-primitive RECURSE
+SYNONYM RECURSE RECURSE
 primitive LITERAL
 primitive POSTPONE
 primitive DOES>
@@ -179,6 +179,30 @@ primitive UNUSED
 primitive EVALUATE
 
 primitive (LOCAL)
+
+primitive >BODY
+primitive VALUE
+primitive TO
+primitive DEFER
+primitive IS
+primitive DEFER@
+primitive DEFER!
+primitive ACTION-OF
+
+primitive INCLUDED
+
+primitive LSHIFT
+primitive MOVE
+
+primitive :NONAME
+
+primitive CS-PICK
+primitive CS-ROLL
+
+primitive COMPILE,
+
+primitive SAVE-INPUT
+primitive RESTORE-INPUT
 
 \ \ Memory
 \ primitive ,
