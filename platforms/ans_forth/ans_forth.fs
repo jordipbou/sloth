@@ -12,6 +12,17 @@ INCLUDE kernel.fs
 
 INCLUDED
 
+\ Align SET-ORDER -1 and ONLY with the layer's minimum search order.
+VARIABLE (HOST-SET-ORDER)
+' SET-ORDER (HOST-SET-ORDER) !
+: SET-ORDER ( widn ... wid1 n -- )
+	DUP -1 = IF
+		DROP INTERNAL-WORDLIST FORTH-WORDLIST 2
+	THEN
+	(HOST-SET-ORDER) @ EXECUTE
+;
+: ONLY ( -- ) -1 SET-ORDER ;
+
 \ As ans.4th has been included now INCLUDE works again
 
 \ The Forth 2012 test suite resolves its own files relative to runtests.fth.

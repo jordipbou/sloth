@@ -1,66 +1,15 @@
-\ Minimal host environment for the shared Sloth Forth layer.
-\
-\ Builds one wordlist (`kernel`) holding only the host words listed below, then
-\ leaves only that wordlist in the search order. The layer's `?:` keeps the
-\ words provided here and defines the rest in Forth; a reference to any host
-\ word outside this wordlist is therefore an isolation failure.
-\
-\ The primitive-import technique is adapted from the Minimal Forth Workbench,
-\ https://github.com/uho/minimal
-\
-\ The MIT License (MIT)
-\ Copyright (c) 2015 Ulrich Hoffmann
-\
-\ Permission is hereby granted, free of charge, to any person obtaining a copy
-\ of this software and associated documentation files (the "Software"), to deal
-\ in the Software without restriction, including without limitation the rights
-\ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-\ copies of the Software, and to permit persons to whom the Software is
-\ furnished to do so, subject to the following conditions:
-\
-\ The above copyright notice and this permission notice shall be included in all
-\ copies or substantial portions of the Software.
-\
-\ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-\ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-\ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-\ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-\ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-\ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-\ SOFTWARE.
+\ Minimal host environment for the shared Sloth 
+\ Forth layer.
 
-\ -- Build a wordlist whose entries alias host words ----------
+\ -- Build a wordlist whose entries alias host 
+\ words --
 
-: tick ( "<spaces>name" -- comp-xt exec-xt flag )
-    STATE @ >R
-    ] >IN @ >R  BL WORD FIND
-    IF R> >IN !
-        POSTPONE [  BL WORD FIND
-    ELSE R> DROP
-        DROP 0 0 FALSE
-    THEN
-    R> IF ] ELSE POSTPONE [ THEN ;
-
-: immediate-alias ( comp-xt exec-xt "<spaces>name" -- )
-    CREATE , , IMMEDIATE DOES> STATE @ IF CELL+ THEN @ EXECUTE ;
-
-: non-immediate-alias ( comp-xt exec-xt "<spaces>name" -- )
-    CREATE , , IMMEDIATE DOES> STATE @ IF CELL+ @ COMPILE, ELSE @ EXECUTE THEN ;
+\ Gforth's SYNONYM preserves each host word's 
+\ immediate flag and interpretation/compilation 
+\ semantics, so FIND and SEARCH-WORDLIST
+\ report the same flags as the host words.
 
 wordlist CONSTANT kernel
-
-: primitive ( "<spaces>name" -- )
-    get-order
-        kernel 1 SET-ORDER
-        >IN @ >R  tick  R> >IN !  NIP NIP
-        0= IF
-            forth-wordlist 1 SET-ORDER
-            >IN @ >R  tick  R> >IN !  DUP 0= ABORT" primitive: ?"
-            0< IF non-immediate-alias ELSE immediate-alias THEN
-        ELSE
-            CR BL WORD COUNT TYPE ."  is already defined."
-        THEN
-    SET-ORDER ;
 
 kernel SET-CURRENT
 
@@ -69,171 +18,170 @@ kernel SET-CURRENT
 \ primitive INCLUDE
 
 \ Initial comments 
-primitive REFILL
-primitive DROP
+SYNONYM REFILL REFILL
+SYNONYM DROP DROP
 
 \ Conditional compilation
-primitive CREATE
-primitive HERE
-primitive !
-primitive CELLS
-primitive ALLOT
+SYNONYM CREATE CREATE
+SYNONYM HERE HERE
+SYNONYM ! !
+SYNONYM CELLS CELLS
+SYNONYM ALLOT ALLOT
 
-primitive :
-primitive WORD
-primitive FIND
-primitive SWAP
-primitive =
-primitive DUP
-primitive +
-primitive SOURCE
-primitive >R
-primitive R>
-primitive DEPTH
-primitive UM*
-primitive INVERT
-primitive >IN
-primitive ;
-primitive @
-primitive IMMEDIATE
+SYNONYM : :
+SYNONYM WORD WORD
+SYNONYM FIND FIND
+SYNONYM SWAP SWAP
+SYNONYM = =
+SYNONYM DUP DUP
+SYNONYM + +
+SYNONYM SOURCE SOURCE
+SYNONYM >R >R
+SYNONYM R> R>
+SYNONYM DEPTH DEPTH
+SYNONYM UM* UM*
+SYNONYM INVERT INVERT
+SYNONYM >IN >IN
+SYNONYM ; ;
+SYNONYM @ @
+SYNONYM IMMEDIATE IMMEDIATE
 
-primitive GET-CURRENT
-primitive SET-CURRENT
+SYNONYM GET-CURRENT GET-CURRENT
+SYNONYM SET-CURRENT SET-CURRENT
 
-primitive RSHIFT
-primitive AND
-primitive C!
-primitive CHARS
+SYNONYM RSHIFT RSHIFT
+SYNONYM AND AND
+SYNONYM C! C!
+SYNONYM CHARS CHARS
 SYNONYM RECURSE RECURSE
-primitive LITERAL
-primitive POSTPONE
-primitive DOES>
+SYNONYM LITERAL LITERAL
+SYNONYM POSTPONE POSTPONE
+SYNONYM DOES> DOES>
 
-primitive AHEAD
-primitive IF
-primitive AGAIN
-primitive UNTIL
-primitive THEN
-primitive ELSE
-primitive BEGIN
-primitive WHILE
-primitive REPEAT
+SYNONYM AHEAD AHEAD
+SYNONYM IF IF
+SYNONYM AGAIN AGAIN
+SYNONYM UNTIL UNTIL
+SYNONYM THEN THEN
+SYNONYM ELSE ELSE
+SYNONYM BEGIN BEGIN
+SYNONYM WHILE WHILE
+SYNONYM REPEAT REPEAT
 
-primitive <
-primitive C@
-primitive EXIT
+SYNONYM < <
+SYNONYM C@ C@
+SYNONYM EXIT EXIT
 
-primitive WORDLIST
-primitive SEARCH-WORDLIST
-primitive TRAVERSE-WORDLIST
-primitive GET-ORDER
-primitive SET-ORDER
+SYNONYM WORDLIST WORDLIST
+SYNONYM SEARCH-WORDLIST SEARCH-WORDLIST
+SYNONYM TRAVERSE-WORDLIST TRAVERSE-WORDLIST
+SYNONYM GET-ORDER GET-ORDER
+SYNONYM SET-ORDER SET-ORDER
 
-primitive STATE
+SYNONYM STATE STATE
 
-primitive UM/MOD
+SYNONYM UM/MOD UM/MOD
 
-primitive THROW
-primitive CATCH
-primitive EXECUTE
+SYNONYM THROW THROW
+SYNONYM CATCH CATCH
+SYNONYM EXECUTE EXECUTE
 
-primitive EMIT
+SYNONYM EMIT EMIT
 
-primitive [:
-primitive ;]
+SYNONYM [: [:
+SYNONYM ;] ;]
 
-primitive ACCEPT
-primitive BASE
-primitive MARKER
+SYNONYM ACCEPT ACCEPT
+SYNONYM BASE BASE
+SYNONYM MARKER MARKER
 
-primitive SLITERAL
-primitive CLITERAL
+SYNONYM SLITERAL SLITERAL
+SYNONYM CLITERAL CLITERAL
 
-primitive ENVIRONMENT?
-primitive SEARCH-WORDLIST
+SYNONYM ENVIRONMENT? ENVIRONMENT?
 
-primitive FALIGNED
-primitive FLOATS
-primitive SFALIGNED
-primitive SFLOATS
-primitive DFALIGNED
-primitive DFLOATS
-primitive FDEPTH
-primitive F!
-primitive F@
-primitive D>F
-primitive F>D
-primitive PRECISION
-primitive SET-PRECISION
-primitive FSWAP
-primitive F<
+SYNONYM FALIGNED FALIGNED
+SYNONYM FLOATS FLOATS
+SYNONYM SFALIGNED SFALIGNED
+SYNONYM SFLOATS SFLOATS
+SYNONYM DFALIGNED DFALIGNED
+SYNONYM DFLOATS DFLOATS
+SYNONYM FDEPTH FDEPTH
+SYNONYM F! F!
+SYNONYM F@ F@
+SYNONYM D>F D>F
+SYNONYM F>D F>D
+SYNONYM PRECISION PRECISION
+SYNONYM SET-PRECISION SET-PRECISION
+SYNONYM FSWAP FSWAP
+SYNONYM F< F<
 
-primitive QUIT
+SYNONYM QUIT QUIT
 
-primitive SOURCE-ID
+SYNONYM SOURCE-ID SOURCE-ID
 
-primitive SEE
+SYNONYM SEE SEE
 
-primitive UNUSED
+SYNONYM UNUSED UNUSED
 
-primitive EVALUATE
+SYNONYM EVALUATE EVALUATE
 
-primitive (LOCAL)
+SYNONYM (LOCAL) (LOCAL)
 
-primitive >BODY
-primitive VALUE
-primitive 2VALUE
-primitive TO
-primitive DEFER
-primitive IS
-primitive DEFER@
-primitive DEFER!
-primitive ACTION-OF
+SYNONYM >BODY >BODY
+SYNONYM VALUE VALUE
+SYNONYM 2VALUE 2VALUE
+SYNONYM TO TO
+SYNONYM DEFER DEFER
+SYNONYM IS IS
+SYNONYM DEFER@ DEFER@
+SYNONYM DEFER! DEFER!
+SYNONYM ACTION-OF ACTION-OF
 
-primitive INCLUDED
+SYNONYM INCLUDED INCLUDED
 
-primitive LSHIFT
-primitive MOVE
+SYNONYM LSHIFT LSHIFT
+SYNONYM MOVE MOVE
 
-primitive :NONAME
+SYNONYM :NONAME :NONAME
 
-primitive CS-PICK
-primitive CS-ROLL
+SYNONYM CS-PICK CS-PICK
+SYNONYM CS-ROLL CS-ROLL
 
-primitive COMPILE,
+SYNONYM COMPILE, COMPILE,
 
-primitive SAVE-INPUT
-primitive RESTORE-INPUT
+SYNONYM SAVE-INPUT SAVE-INPUT
+SYNONYM RESTORE-INPUT RESTORE-INPUT
 
 \ File wordset
-primitive R/O
-primitive R/W
-primitive W/O
-primitive BIN
-primitive CREATE-FILE
-primitive OPEN-FILE
-primitive CLOSE-FILE
-primitive READ-LINE
-primitive WRITE-LINE
-primitive READ-FILE
-primitive WRITE-FILE
-primitive FLUSH-FILE
-primitive FILE-SIZE
-primitive FILE-POSITION
-primitive REPOSITION-FILE
-primitive RESIZE-FILE
-primitive DELETE-FILE
-primitive RENAME-FILE
-primitive FILE-STATUS
+SYNONYM R/O R/O
+SYNONYM R/W R/W
+SYNONYM W/O W/O
+SYNONYM BIN BIN
+SYNONYM CREATE-FILE CREATE-FILE
+SYNONYM OPEN-FILE OPEN-FILE
+SYNONYM CLOSE-FILE CLOSE-FILE
+SYNONYM READ-LINE READ-LINE
+SYNONYM WRITE-LINE WRITE-LINE
+SYNONYM READ-FILE READ-FILE
+SYNONYM WRITE-FILE WRITE-FILE
+SYNONYM FLUSH-FILE FLUSH-FILE
+SYNONYM FILE-SIZE FILE-SIZE
+SYNONYM FILE-POSITION FILE-POSITION
+SYNONYM REPOSITION-FILE REPOSITION-FILE
+SYNONYM RESIZE-FILE RESIZE-FILE
+SYNONYM DELETE-FILE DELETE-FILE
+SYNONYM RENAME-FILE RENAME-FILE
+SYNONYM FILE-STATUS FILE-STATUS
 
 \ Memory wordset
-primitive ALLOCATE
-primitive FREE
-primitive RESIZE
+SYNONYM ALLOCATE ALLOCATE
+SYNONYM FREE FREE
+SYNONYM RESIZE RESIZE
 
-primitive NAME>STRING
-primitive NAME>COMPILE
-primitive NAME>INTERPRET
+SYNONYM NAME>STRING NAME>STRING
+SYNONYM NAME>COMPILE NAME>COMPILE
+SYNONYM NAME>INTERPRET NAME>INTERPRET
 
 \ \ Memory
 \ primitive ,
@@ -299,6 +247,6 @@ primitive NAME>INTERPRET
 \ \ Ending a session
 \ primitive BYE
 
-\ -- Install -------------------------------------------------
+\ -- Install ------------------------------
 kernel CONSTANT FORTH-WORDLIST
 kernel 1 SET-ORDER
