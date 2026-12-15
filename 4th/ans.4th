@@ -456,15 +456,16 @@ FORTH-WORDLIST SET-CURRENT
 ?: DEFER ( "<spaces>name" -- ) ( EX: i*x -- j*x )
 ?\		CREATE 1 , 0 , DOES> CELL+ @ EXECUTE ;
 
+[UNDEFINED] TO (?DEFFOUND) !
 \ SLOTH-only helper; `TO` is defined conditionally below.
 \ Store into a VALUE/2VALUE/DEFER body. The first cell 
 \ is the number of cells to store: 1 for VALUE/DEFER, 
 \ 2 for 2VALUE.
-: (TO!) ( x1 [x2] a-addr -- ) 
-	DUP @ 2 = IF CELL+ 2! ELSE CELL+ ! THEN 
-;
+?\ : (TO!) ( x1 [x2] a-addr -- ) 
+?\		DUP @ 2 = IF CELL+ 2! ELSE CELL+ ! THEN 
+?\ ;
 
-?: TO
+?\ : TO
 ?\ ( i*x "<spaces>name" -- )
 ?\ ( C: "<spaces>name" -- )
 ?\		' >BODY

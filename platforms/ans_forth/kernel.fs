@@ -182,6 +182,7 @@ primitive (LOCAL)
 
 primitive >BODY
 primitive VALUE
+primitive 2VALUE
 primitive TO
 primitive DEFER
 primitive IS
@@ -203,6 +204,27 @@ primitive COMPILE,
 
 primitive SAVE-INPUT
 primitive RESTORE-INPUT
+
+\ File wordset
+primitive R/O
+primitive R/W
+primitive W/O
+primitive BIN
+primitive CREATE-FILE
+primitive OPEN-FILE
+primitive CLOSE-FILE
+primitive READ-LINE
+primitive WRITE-LINE
+primitive READ-FILE
+primitive WRITE-FILE
+primitive FLUSH-FILE
+primitive FILE-SIZE
+primitive FILE-POSITION
+primitive REPOSITION-FILE
+primitive RESIZE-FILE
+primitive DELETE-FILE
+primitive RENAME-FILE
+primitive FILE-STATUS
 
 \ \ Memory
 \ primitive ,

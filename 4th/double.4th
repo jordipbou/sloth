@@ -1,50 +1,83 @@
+[UNDEFINED] 2LITERAL [IF]
 : 2LITERAL ( x1 x2 -- ) ( C: -- x1 x2 )
 	SWAP POSTPONE LITERAL POSTPONE LITERAL
 ; IMMEDIATE
+[THEN]
 
+[UNDEFINED] 2CONSTANT [IF]
 : 2CONSTANT ( x1 x2 "<spaces>name" -- ) ( -- x1 x2 )
 	CREATE SWAP , , DOES> DUP @ SWAP CELL+ @
 ;
+[THEN]
 
+[UNDEFINED] 2VALUE [IF]
 : 2VALUE ( x1 x2 "<spaces>name" -- ) ( -- x1 x2 )
 	CREATE 2 , , , DOES> CELL+ 2@
 ;
+[THEN]
 
+[UNDEFINED] 2ROT [IF]
 : 2ROT ( d1 d2 d3 -- d2 d3 d1 )
 	>R >R 2SWAP R> R> 2SWAP
 ;
+[THEN]
 
+[UNDEFINED] D0< [IF]
 : D0< ( d -- flag ) NIP 0< ;
+[THEN]
 
+[UNDEFINED] D0= [IF]
 : D0= ( d -- flag ) OR 0= ;
+[THEN]
 
+[UNDEFINED] D< [IF]
 : D< ( d1 d2 -- flag )
 	ROT SWAP
 	2DUP < IF 2DROP 2DROP TRUE EXIT THEN
 	= IF U< EXIT THEN
 	2DROP FALSE
 ;
+[THEN]
 
+[UNDEFINED] D= [IF]
 : D= ( d1 d2 -- flag ) D- OR 0= ;
+[THEN]
 
+[UNDEFINED] D2* [IF]
 : D2* ( d1 -- d2 ) 2DUP D+ ;
+[THEN]
 
+[UNDEFINED] D2/ [IF]
 : D2/ ( d1 -- d2 )
 	DUP 2/ >R
 	SWAP 1 RSHIFT SWAP 1 AND NEGATE
 	-1 1 RSHIFT 1+ AND OR
 	R>
 ;
+[THEN]
 
+[UNDEFINED] DMAX [IF]
 : DMAX ( d1 d2 -- d3 ) 2OVER 2OVER D< IF 2SWAP THEN 2DROP ;
+[THEN]
 
+[UNDEFINED] DMIN [IF]
 : DMIN ( d1 d2 -- d3 ) 2OVER 2OVER D< IF 2DROP ELSE 2SWAP 2DROP THEN ;
+[THEN]
+
+[UNDEFINED] DU< [IF]
+GET-CURRENT INTERNAL-WORDLIST SET-CURRENT
 
 : (UFLIP) ( ud -- ud' ) -1 1 RSHIFT 1+ XOR ;
 
 : DU< ( ud1 ud2 -- flag )
 	>R >R (UFLIP) R> R> (UFLIP) D<
 ;
+
+SET-CURRENT
+[THEN]
+
+[UNDEFINED] M*/ [IF]
+GET-CURRENT INTERNAL-WORDLIST SET-CURRENT
 
 VARIABLE (M*/N1)
 VARIABLE (M*/N2)
@@ -74,3 +107,6 @@ VARIABLE (M*/P2)
 	R> ROT DROP
 	(M*/SIGN) @ IF DNEGATE THEN
 ;
+
+SET-CURRENT
+[THEN]
