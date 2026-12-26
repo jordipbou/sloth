@@ -2942,6 +2942,7 @@ sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
 #endif
 	x->ip = -1;
 	x->files = 0;
+	x->file_backend = 0;
 	x->d = d;
 	x->dz = dz;
 	x->u = u;

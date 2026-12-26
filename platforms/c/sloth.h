@@ -292,6 +292,7 @@ typedef struct sloth_PRIMITIVES {
 } sloth_P;
 
 struct SlothFile;
+struct SlothFileBackend;
 
 /* All mutable VM state lives in the instance; do not add */
 /* file-scope or global mutable state (see */
@@ -327,6 +328,8 @@ typedef struct sloth_VM {
 
 	/* Per-VM open-file table, allocated on first use */
 	struct SlothFile* files;
+	/* Host-registered file backend, or 0 */
+	const struct SlothFileBackend* file_backend;
 } X;
 
 /* -- Exceptions ----------------------------------- */

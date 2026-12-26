@@ -1838,6 +1838,329 @@ test_file_tables_are_per_vm(void) {
 	remove(path2);
 }
 
+/* Host-registered file backend tests. */
+typedef struct TestBackend {
+	const char* name;
+	const char* data;
+	uCELL size;
+	int opens;
+	int closes;
+	i32 open_status;
+} TestBackend;
+
+static i32
+test_backend_open(void* ctx, const char* name,
+                  uCELL len, const char* fam,
+                  int create, struct SlothFile* f) {
+	TestBackend* b = (TestBackend*)ctx;
+	(void)fam;
+	b->opens++;
+	if (b->open_status != SLOTH_F_OK)
+		return b->open_status;
+	if (create || strlen(b->name) != (size_t)len
+	    || memcmp(b->name, name, (size_t)len) != 0)
+		return SLOTH_F_NOTFOUND;
+	f->host = b;
+	f->pos = 0;
+	f->seekable = 1;
+	f->mode = SLOTH_F_READ;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_open_include(void* ctx, const char* name,
+                          uCELL len,
+                          struct SlothFile* f) {
+	return test_backend_open(ctx, name, len, "rb", 0, f);
+}
+
+static i32
+test_backend_close(void* ctx, struct SlothFile* f) {
+	TestBackend* b = (TestBackend*)ctx;
+	(void)f;
+	b->closes++;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_read(void* ctx, struct SlothFile* f,
+                  void* buf, uCELL n, uCELL* got) {
+	TestBackend* b = (TestBackend*)ctx;
+	uCELL left = b->size - f->pos;
+	uCELL take = n < left ? n : left;
+	if (take) {
+		memcpy(buf, b->data + f->pos, (size_t)take);
+		f->pos += take;
+	}
+	*got = take;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_read_line(void* ctx, struct SlothFile* f,
+                       char* buf, uCELL max,
+                       uCELL* len) {
+	TestBackend* b = (TestBackend*)ctx;
+	uCELL i = 0;
+	if (f->pos >= b->size) {
+		*len = 0;
+		return SLOTH_F_EOF;
+	}
+	while (f->pos + i < b->size && i < max) {
+		char c = b->data[f->pos + i];
+		buf[i++] = c;
+		if (c == '\n') break;
+	}
+	*len = i;
+	f->pos += i;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_seek(void* ctx, struct SlothFile* f,
+                  sloth_off_t pos) {
+	TestBackend* b = (TestBackend*)ctx;
+	if (pos < 0 || (uCELL)pos > b->size)
+		return SLOTH_F_BADPOS;
+	f->pos = (uCELL)pos;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_tell(void* ctx, struct SlothFile* f,
+                  sloth_off_t* pos) {
+	(void)ctx;
+	*pos = (sloth_off_t)f->pos;
+	return SLOTH_F_OK;
+}
+
+static i32
+test_backend_size(void* ctx, struct SlothFile* f,
+                  sloth_off_t* size) {
+	TestBackend* b = (TestBackend*)ctx;
+	(void)f;
+	*size = (sloth_off_t)b->size;
+	return SLOTH_F_OK;
+}
+
+static void
+test_backend_init(TestBackend* b, SlothFileBackend* be,
+                  const char* name, const char* data) {
+	memset(b, 0, sizeof(*b));
+	b->name = name;
+	b->data = data;
+	b->size = (uCELL)strlen(data);
+	b->open_status = SLOTH_F_OK;
+	memset(be, 0, sizeof(*be));
+	be->ctx = b;
+	be->open = test_backend_open;
+	be->open_include = test_backend_open_include;
+	be->close = test_backend_close;
+	be->read = test_backend_read;
+	be->read_line = test_backend_read_line;
+	be->seek = test_backend_seek;
+	be->tell = test_backend_tell;
+	be->size = test_backend_size;
+}
+
+void
+test_file_backend_include(void) {
+	TestBackend b;
+	SlothFileBackend be;
+	SlothFid id;
+	char line[16];
+	uCELL len = 0;
+	sloth_off_t pos = 0;
+	sloth_off_t size = 0;
+
+	test_backend_init(&b, &be, "remote.4th",
+	                  "one\ntwo\n");
+	sloth_f_set_backend(x, &be);
+
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_include(x, "remote.4th", 10, &id));
+	TEST_ASSERT_EQUAL(1, b.opens);
+	TEST_ASSERT_TRUE(sloth_f_is_seekable(x, id));
+
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_read_line(x, id, line,
+	                                    sizeof(line),
+	                                    &len));
+	TEST_ASSERT_EQUAL(4, (int)len);
+	TEST_ASSERT_EQUAL_STRING_LEN("one\n", line, 4);
+
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_tell(x, id, &pos));
+	TEST_ASSERT_EQUAL(4, (int)pos);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_size(x, id, &size));
+	TEST_ASSERT_EQUAL(8, (int)size);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_seek(x, id, 4));
+
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_read_line(x, id, line,
+	                                    sizeof(line),
+	                                    &len));
+	TEST_ASSERT_EQUAL_STRING_LEN("two\n", line, 4);
+
+	line[0] = 0;
+	len = 1;
+	TEST_ASSERT_EQUAL(SLOTH_F_EOF,
+	                  sloth_f_read_line(x, id, line,
+	                                    sizeof(line),
+	                                    &len));
+	TEST_ASSERT_EQUAL(0, (int)len);
+
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+	TEST_ASSERT_EQUAL(1, b.closes);
+}
+
+void
+test_file_backend_open_and_missing_callback(void) {
+	TestBackend b;
+	SlothFileBackend be;
+	SlothFid id;
+	char buf[4];
+	uCELL got = 0;
+	uCELL put = 0;
+
+	test_backend_init(&b, &be, "data.bin", "abcd");
+	sloth_f_set_backend(x, &be);
+
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_open(x, "data.bin", 8, "rb", 0, &id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_read(x, id, buf, 4, &got));
+	TEST_ASSERT_EQUAL(4, (int)got);
+	TEST_ASSERT_EQUAL_STRING_LEN("abcd", buf, 4);
+
+	/* A missing callback answers a plain I/O error. */
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_IO, sloth_f_write(x, id, "x", 1, &put));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+}
+
+void
+test_file_backend_falls_back_and_overlays(void) {
+	TestBackend b;
+	SlothFileBackend be;
+	SlothFid id;
+	char tmppath[MAX_PATH];
+	char line[16];
+	uCELL len = 0;
+
+	TEST_ASSERT_EQUAL(
+	    0, write_temp_file(tmppath, "local\n", 6));
+
+	test_backend_init(&b, &be, "remote-only.4th",
+	                  "remote\n");
+	sloth_f_set_backend(x, &be);
+
+	/* Not in the backend: opens from the host. */
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_include(x, tmppath,
+	                    (uCELL)strlen(tmppath), &id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_read_line(x, id, line,
+	                                    sizeof(line),
+	                                    &len));
+	TEST_ASSERT_EQUAL_STRING_LEN("local\n", line, 6);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+
+	/* A name in the backend shadows the host file. */
+	b.name = tmppath;
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_include(x, tmppath,
+	                    (uCELL)strlen(tmppath), &id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK,
+	                  sloth_f_read_line(x, id, line,
+	                                    sizeof(line),
+	                                    &len));
+	TEST_ASSERT_EQUAL_STRING_LEN("remote\n", line, 7);
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+
+	/* A real backend error stops the fallback. */
+	b.open_status = SLOTH_F_IO;
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_IO,
+	    sloth_f_include(x, tmppath,
+	                    (uCELL)strlen(tmppath), &id));
+
+	remove(tmppath);
+}
+
+void
+test_file_backend_is_per_vm(void) {
+	TestBackend b1;
+	TestBackend b2;
+	SlothFileBackend be1;
+	SlothFileBackend be2;
+	SlothFid id;
+	char buf[2];
+	uCELL got = 0;
+	X* x2;
+
+	test_backend_init(&b1, &be1, "a.4th", "a");
+	test_backend_init(&b2, &be2, "b.4th", "b");
+
+	x2 = sloth_new();
+	TEST_ASSERT_NOT_NULL(x2);
+
+	sloth_f_set_backend(x, &be1);
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK, sloth_f_include(x, "a.4th", 5, &id));
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+
+	/* Unregistered VM does not see the backend. */
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_NOTFOUND,
+	    sloth_f_include(x2, "a.4th", 5, &id));
+
+	sloth_f_set_backend(x2, &be2);
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_include(x2, "b.4th", 5, &id));
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_NOTFOUND,
+	    sloth_f_include(x, "b.4th", 5, &id));
+
+	/* Interleaved open files stay independent. */
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_OK,
+	    sloth_f_open(x, "a.4th", 5, "rb", 0, &id));
+	{
+		SlothFid id2;
+		TEST_ASSERT_EQUAL(
+		    SLOTH_F_OK,
+		    sloth_f_open(x2, "b.4th", 5, "rb", 0, &id2));
+		TEST_ASSERT_EQUAL(
+		    SLOTH_F_OK,
+		    sloth_f_read(x2, id2, buf, 1, &got));
+		TEST_ASSERT_EQUAL_STRING_LEN("b", buf, 1);
+		got = 0;
+		TEST_ASSERT_EQUAL(
+		    SLOTH_F_OK, sloth_f_read(x, id, buf, 1, &got));
+		TEST_ASSERT_EQUAL_STRING_LEN("a", buf, 1);
+		TEST_ASSERT_EQUAL(SLOTH_F_OK,
+		                  sloth_f_close(x2, id2));
+	}
+	TEST_ASSERT_EQUAL(SLOTH_F_OK, sloth_f_close(x, id));
+	TEST_ASSERT_EQUAL(2, b1.closes);
+	TEST_ASSERT_EQUAL(1, b2.closes);
+
+	sloth_f_set_backend(x, 0);
+	TEST_ASSERT_EQUAL(
+	    SLOTH_F_NOTFOUND,
+	    sloth_f_include(x, "a.4th", 5, &id));
+
+	sloth_free(x2);
+}
+
 /* Portable temp file creation code */
 
 /* Portable temp name helper. tmpnam is C89 but */
@@ -3648,6 +3971,11 @@ main(void) {
 	RUN_TEST(test_refill);
 	RUN_TEST(test_refill_file);
 	RUN_TEST(test_file_tables_are_per_vm);
+	RUN_TEST(test_file_backend_include);
+	RUN_TEST(
+	    test_file_backend_open_and_missing_callback);
+	RUN_TEST(test_file_backend_falls_back_and_overlays);
+	RUN_TEST(test_file_backend_is_per_vm);
 	/* TODO Test save_input_and_path and */
 	/* restore_input_and_path */
 	RUN_TEST(test_included_absolute_path);

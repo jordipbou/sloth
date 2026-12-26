@@ -40,6 +40,12 @@ sloth_f_alloc(X* x, struct SlothFile** f,
 	return SLOTH_F_BUSY;
 }
 
+void
+sloth_f_set_backend(X* x,
+                    const SlothFileBackend* backend) {
+	x->file_backend = backend;
+}
+
 i32
 sloth_f_open(X* x, const char* name, uCELL len,
              const char* fam, int create,
@@ -47,6 +53,19 @@ sloth_f_open(X* x, const char* name, uCELL len,
 	struct SlothFile* f;
 	i32 r = sloth_f_alloc(x, &f, id);
 	if (r != SLOTH_F_OK) return r;
+	if (x->file_backend && x->file_backend->open) {
+		r = x->file_backend->open(x->file_backend->ctx,
+		                          name, len, fam, create,
+		                          f);
+		if (r == SLOTH_F_OK) {
+			f->backend = SLOTH_F_BACKEND_USER;
+			return SLOTH_F_OK;
+		}
+		if (r != SLOTH_F_NOTFOUND) {
+			f->used = 0;
+			return r;
+		}
+	}
 #ifdef SLOTH_ROM_IMAGE
 	r = sloth_f_rom_open(name, len, fam, create, f);
 	if (r == SLOTH_F_OK) {
@@ -73,6 +92,19 @@ sloth_f_include(X* x, const char* name, uCELL len,
 	struct SlothFile* f;
 	i32 r = sloth_f_alloc(x, &f, id);
 	if (r != SLOTH_F_OK) return r;
+	if (x->file_backend
+	    && x->file_backend->open_include) {
+		r = x->file_backend->open_include(
+		    x->file_backend->ctx, name, len, f);
+		if (r == SLOTH_F_OK) {
+			f->backend = SLOTH_F_BACKEND_USER;
+			return SLOTH_F_OK;
+		}
+		if (r != SLOTH_F_NOTFOUND) {
+			f->used = 0;
+			return r;
+		}
+	}
 #ifdef SLOTH_ROM_IMAGE
 	r = sloth_f_rom_open(name, len, "rb", 0, f);
 	if (r == SLOTH_F_OK) {
@@ -129,6 +161,12 @@ sloth_f_close(X* x, SlothFid id) {
 		r = SLOTH_F_IO;
 #endif
 		break;
+	case SLOTH_F_BACKEND_USER:
+		r = (x->file_backend && x->file_backend->close)
+		        ? x->file_backend->close(
+		              x->file_backend->ctx, f)
+		        : SLOTH_F_IO;
+		break;
 	default: r = SLOTH_F_IO;
 	}
 	f->used = 0;
@@ -149,6 +187,12 @@ sloth_f_read(X* x, SlothFid id, void* buf, uCELL n,
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->read)
+		           ? x->file_backend->read(
+		                 x->file_backend->ctx, f, buf, n,
+		                 got)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -167,6 +211,12 @@ sloth_f_write(X* x, SlothFid id, const void* buf,
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->write)
+		           ? x->file_backend->write(
+		                 x->file_backend->ctx, f, buf, n,
+		                 put)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -185,6 +235,13 @@ sloth_f_read_line(X* x, SlothFid id, char* buf,
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend
+		        && x->file_backend->read_line)
+		           ? x->file_backend->read_line(
+		                 x->file_backend->ctx, f, buf, max,
+		                 len)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -202,6 +259,11 @@ sloth_f_seek(X* x, SlothFid id, sloth_off_t pos) {
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->seek)
+		           ? x->file_backend->seek(
+		                 x->file_backend->ctx, f, pos)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -219,6 +281,11 @@ sloth_f_tell(X* x, SlothFid id, sloth_off_t* pos) {
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->tell)
+		           ? x->file_backend->tell(
+		                 x->file_backend->ctx, f, pos)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -236,6 +303,11 @@ sloth_f_size(X* x, SlothFid id, sloth_off_t* size) {
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->size)
+		           ? x->file_backend->size(
+		                 x->file_backend->ctx, f, size)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -253,6 +325,11 @@ sloth_f_flush(X* x, SlothFid id) {
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->flush)
+		           ? x->file_backend->flush(
+		                 x->file_backend->ctx, f)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }
@@ -270,6 +347,11 @@ sloth_f_resize(X* x, SlothFid id, sloth_off_t size) {
 #else
 		return SLOTH_F_IO;
 #endif
+	case SLOTH_F_BACKEND_USER:
+		return (x->file_backend && x->file_backend->resize)
+		           ? x->file_backend->resize(
+		                 x->file_backend->ctx, f, size)
+		           : SLOTH_F_IO;
 	default: return SLOTH_F_IO;
 	}
 }

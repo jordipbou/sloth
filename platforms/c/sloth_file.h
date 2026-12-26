@@ -27,6 +27,41 @@ enum {
 /* Backends. */
 #define SLOTH_F_BACKEND_HOST 1
 #define SLOTH_F_BACKEND_ROM  2
+#define SLOTH_F_BACKEND_USER 3
+
+/* A host can register one extra backend per VM */
+/* (sloth_f_set_backend).  It is tried before the */
+/* ROM and host backends on open and include, and */
+/* SLOTH_F_NOTFOUND falls through to them.  Any */
+/* callback may be NULL, meaning the operation */
+/* returns SLOTH_F_IO.  The backend object belongs */
+/* to the host and must outlive its registration */
+/* and every open file of the backend; its ctx is */
+/* passed back unchanged.  No state is global. */
+typedef struct SlothFileBackend {
+	void* ctx;
+	i32 (*open)(void* ctx, const char* name, uCELL len,
+	            const char* fam, int create,
+	            struct SlothFile* f);
+	i32 (*open_include)(void* ctx, const char* name,
+	                    uCELL len, struct SlothFile* f);
+	i32 (*close)(void* ctx, struct SlothFile* f);
+	i32 (*read)(void* ctx, struct SlothFile* f,
+	            void* buf, uCELL n, uCELL* got);
+	i32 (*read_line)(void* ctx, struct SlothFile* f,
+	                 char* buf, uCELL max, uCELL* len);
+	i32 (*seek)(void* ctx, struct SlothFile* f,
+	            sloth_off_t pos);
+	i32 (*tell)(void* ctx, struct SlothFile* f,
+	            sloth_off_t* pos);
+	i32 (*size)(void* ctx, struct SlothFile* f,
+	            sloth_off_t* size);
+	i32 (*write)(void* ctx, struct SlothFile* f,
+	             const void* buf, uCELL n, uCELL* put);
+	i32 (*flush)(void* ctx, struct SlothFile* f);
+	i32 (*resize)(void* ctx, struct SlothFile* f,
+	              sloth_off_t size);
+} SlothFileBackend;
 
 /* Open modes as the ANS FILE words pass them. */
 #define SLOTH_F_READ  1
@@ -147,6 +182,9 @@ sloth_f_rom_status(const char* name, uCELL len);
 /* Dispatcher (sloth_file.c).  Handles are per VM */
 /* through x->files; remove/rename/status are */
 /* stateless and need no X. */
+void
+sloth_f_set_backend(X* x,
+                    const SlothFileBackend* backend);
 i32
 sloth_f_open(X* x, const char* name, uCELL len,
              const char* fam, int create,
