@@ -249,7 +249,7 @@ The 16-bit-cell reference target is built with cc65 for `sim6502` and run with `
 sim65 build-cc65/sloth16
 ```
 
-It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), `SLOTH_NO_MEMORY_ACCESS_WORDS` (`ALLOCATE`/`FREE`/`RESIZE` stay; the non-ANS `B@`/`W@`/`L@`/`X@` words do not), a 160-slot primitive table, a 30,720-byte dictionary, a 208-byte user area, a 192-byte line buffer and the 1 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,564 bytes used and 13,156 free.
+It uses `SLOTH_WITHOUT_FLOATING_POINT`, `SLOTH_NO_FILE_WORDS` (`REQUIRE` stays), `SLOTH_NO_USER_FILE_BACKEND` (no host-registered file backend), `SLOTH_NO_MEMORY_ACCESS_WORDS` (`ALLOCATE`/`FREE`/`RESIZE` stay; the non-ANS `B@`/`W@`/`L@`/`X@` words do not), a 160-slot primitive table, a 30,720-byte dictionary, a 448-byte user area, a 192-byte line buffer and the 1 KB C stack from `platforms/c/sim6502-cc65.cfg`. Run `sim65` from the repository root; the root path is `.`. The full `ans.4th` boots with 17,564 bytes used and 13,156 free.
 
 Run the Forth 2012 Core/Core-Ext suite with:
 

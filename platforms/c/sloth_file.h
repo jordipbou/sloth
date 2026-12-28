@@ -182,9 +182,11 @@ sloth_f_rom_status(const char* name, uCELL len);
 /* Dispatcher (sloth_file.c).  Handles are per VM */
 /* through x->files; remove/rename/status are */
 /* stateless and need no X. */
+#ifndef SLOTH_NO_USER_FILE_BACKEND
 void
 sloth_f_set_backend(X* x,
                     const SlothFileBackend* backend);
+#endif
 i32
 sloth_f_open(X* x, const char* name, uCELL len,
              const char* fam, int create,

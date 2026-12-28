@@ -329,8 +329,10 @@ typedef struct sloth_VM {
 
 	/* Per-VM open-file table, allocated on first use */
 	struct SlothFile* files;
+#ifndef SLOTH_NO_USER_FILE_BACKEND
 	/* Host-registered file backend, or 0 */
 	const struct SlothFileBackend* file_backend;
+#endif
 } X;
 
 /* -- Exceptions ----------------------------------- */

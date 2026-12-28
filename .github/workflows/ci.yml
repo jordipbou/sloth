@@ -55,8 +55,15 @@ jobs:
           nix_path: nixpkgs=channel:nixos-unstable
           extra_nix_config: |
             experimental-features = nix-command flakes
+      - name: Install 32-bit compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib g++-multilib
+          printf '#!/bin/sh\nexec /usr/bin/gcc -m32 "$@"\n' | sudo tee /usr/local/bin/i686-unknown-linux-gnu-gcc >/dev/null
+          printf '#!/bin/sh\nexec /usr/bin/g++ -m32 "$@"\n' | sudo tee /usr/local/bin/i686-unknown-linux-gnu-g++ >/dev/null
+          sudo chmod +x /usr/local/bin/i686-unknown-linux-gnu-gcc /usr/local/bin/i686-unknown-linux-gnu-g++
       - name: Run 32-bit suite
-        run: nix-shell -p pkgsCross.gnu32.stdenv.cc cmake ninja git --run './run-tests-32.sh'
+        run: nix-shell -p cmake ninja git --run './run-tests-32.sh'
 
   sixteen:
     name: 16-bit cc65

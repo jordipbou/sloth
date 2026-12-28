@@ -2942,7 +2942,9 @@ sloth__init(X* x, uCELL d, uCELL dz, uCELL u,
 #endif
 	x->ip = -1;
 	x->files = 0;
+#ifndef SLOTH_NO_USER_FILE_BACKEND
 	x->file_backend = 0;
+#endif
 	x->d = d;
 	x->dz = dz;
 	x->u = u;
@@ -3065,7 +3067,9 @@ sloth_create_shared(X* shared) {
 	x->owns_p = 0;
 	x->owns_mem = 0;
 	x->files = 0;
+#ifndef SLOTH_NO_USER_FILE_BACKEND
 	x->file_backend = shared->file_backend;
+#endif
 	return x;
 }
 
