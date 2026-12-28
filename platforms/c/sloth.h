@@ -325,6 +325,7 @@ typedef struct sloth_VM {
 	sloth_P* p;
 	CELL pnext;
 	u8 owns_p;
+	u8 owns_mem;
 
 	/* Per-VM open-file table, allocated on first use */
 	struct SlothFile* files;
@@ -1060,6 +1061,10 @@ sloth_primitives_free(sloth_P* p);
 X*
 sloth_create_with_primitives(sloth_P* p, size_t dsize,
                              size_t usize);
+/* New context sharing dictionary, user area and */
+/* primitives; free it before the shared one. */
+X*
+sloth_create_shared(X* shared);
 X*
 sloth_new(void);
 void

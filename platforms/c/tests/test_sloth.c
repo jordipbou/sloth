@@ -157,6 +157,41 @@ test_shared_primitives(void) {
 	sloth_primitives_free(p);
 }
 
+
+void
+test_shared_context(void) {
+	X* b;
+	CELL xt_good;
+	CELL w;
+
+	xt_good = sloth_primitive(x, &shared_custom);
+	sloth_code(x, "SHARED-CTX", xt_good);
+
+	b = sloth_create_shared(x);
+	TEST_ASSERT_NOT_NULL(b);
+	TEST_ASSERT_TRUE(b->d == x->d);
+	TEST_ASSERT_TRUE(b->u == x->u);
+	TEST_ASSERT_TRUE(b->p == x->p);
+	TEST_ASSERT_EQUAL(0, b->sp);
+	TEST_ASSERT_EQUAL(0, b->rp);
+	TEST_ASSERT_EQUAL(-1, b->ip);
+
+	sloth_push(x, 11);
+	sloth__execute(
+	    b, sloth_get_xt(
+	           b, sloth_find_word(b, "SHARED-CTX")));
+	TEST_ASSERT_EQUAL(1234, sloth_pop(b));
+	TEST_ASSERT_EQUAL(1, x->sp);
+	TEST_ASSERT_EQUAL(11, sloth_pop(x));
+
+	w = sloth_header(b, (CELL)(uCELL)"FROM-B", 6);
+	sloth_set_xt(b, w, xt_good);
+	TEST_ASSERT_NOT_EQUAL(
+	    0, sloth_find_word(x, "FROM-B"));
+
+	sloth_free(b);
+}
+
 /* -- Data and return stack ------------------------ */
 
 void
@@ -3890,6 +3925,7 @@ main(void) {
 	RUN_TEST(test_context_init);
 	RUN_TEST(test_new);
 	RUN_TEST(test_shared_primitives);
+	RUN_TEST(test_shared_context);
 	RUN_TEST(test_data_stack);
 	RUN_TEST(test_return_stack);
 	RUN_TEST(test_memory);
