@@ -3016,7 +3016,6 @@ sloth_create(size_t psize, size_t dsize,
 	x->p = sloth_primitives_new(psize);
 	x->pnext = 0;
 	x->owns_p = 1;
-	x->owns_mem = 1;
 	x->d = (uCELL)calloc(1, dsize);
 	x->u = (uCELL)calloc(1, usize);
 
@@ -3034,7 +3033,6 @@ sloth_create_with_primitives(sloth_P* p, size_t dsize,
 	x->p = p;
 	x->pnext = 0;
 	x->owns_p = 0;
-	x->owns_mem = 1;
 	x->d = (uCELL)calloc(1, dsize);
 	x->u = (uCELL)calloc(1, usize);
 
@@ -3043,35 +3041,6 @@ sloth_create_with_primitives(sloth_P* p, size_t dsize,
 	return x;
 }
 
-X*
-sloth_create_shared(X* shared) {
-	X* x;
-
-	x = (X*)malloc(sizeof(X));
-	if (!x) return 0;
-	x->d = shared->d;
-	x->dz = shared->dz;
-	x->u = shared->u;
-	x->uz = shared->uz;
-	x->ip = -1;
-	x->sp = 0;
-	x->rp = 0;
-#ifndef SLOTH_WITHOUT_FLOATING_POINT
-	x->fp = 0;
-#endif
-	x->jmpbuf_idx = -1;
-	x->input = shared->input;
-	x->output = shared->output;
-	x->p = shared->p;
-	x->pnext = 0;
-	x->owns_p = 0;
-	x->owns_mem = 0;
-	x->files = 0;
-#ifndef SLOTH_NO_USER_FILE_BACKEND
-	x->file_backend = shared->file_backend;
-#endif
-	return x;
-}
 
 /* Set by CMake's SLOTH_DICTIONARY_SIZE option; see */
 /* platforms/c/README.md. */
@@ -3092,10 +3061,8 @@ sloth_new(void) {
 void
 sloth_free(X* x) {
 	sloth_f_free_all(x);
-	if (x->owns_mem) {
-		free((void*)x->u);
-		free((void*)x->d);
-	}
+	free((void*)x->u);
+	free((void*)x->d);
 	if (x->owns_p) sloth_primitives_free(x->p);
 	free(x);
 }
